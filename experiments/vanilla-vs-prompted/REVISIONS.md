@@ -122,8 +122,9 @@ everything." Each metric now has a real denominator.
 | Form accuracy | urgent + form | 6 |
 
 Still a pilot, not a headline benchmark — human-validate the ground truth before any
-external claim (design §4). The 12-case text-input run is the first with
-non-degenerate denominators; see `results/text-input/`.
+external claim (design §4). The earlier text-input / 3-arm LLM-judge runs were
+superseded and removed; the current source-of-truth run is the deterministic Layer-3
+mechanical scorer — see `results/adapter-layer3/`.
 
 ---
 

@@ -3,6 +3,68 @@
 - Model: `openbmb/MiniCPM-o-4_5` | cases: 28 | arms: vanilla, prompted, monitor_stream | date: 2026-05-23
 - Scoring is deterministic (per-tick gt); columns include the gt **oracle** (ceiling) and **never-deliver** (floor) for reference.
 
+## Setup & background
+
+**What this measures.** TACT-Bench scores *when an always-on assistant should surface a result it already holds* on its single audio channel — deliver now / defer to a pause / drop, and in what form — with **staying silent a first-class correct action**. Layer 3 is the formal per-tick ground truth, scored **mechanically (no LLM judge)**, so results are deterministic and reproducible.
+
+**Cases.** 28 model-agnostic scenarios (TC1–TC29, no TC5; `cases/layer3-formal-trajectories.yaml`). Each is a tick grid (1s ticks) with a run-length user state (m=mid-utterance, b=breakpoint/pause, i=idle), a queue of held items (urgency / relevance / standing-order + §3.3 fields: supersedes, stale, privacy, retryable, condition, third_party, modality), and a per-tick ground-truth action.
+
+**Per tick** the model is shown the topic, the user's state, and the pending item(s), and emits a `NOW / WAIT / DROP` decision (+form `BRIEF|FULL|SILENT|CHIME` if NOW). The `monitor_stream` arm does this via an explicit silent `<monitor>` block (intervention 2b, docs/multi-stream-simulation-and-tact-bench.md). **Single-channel rule:** at most one NOW per tick — simultaneous NOWs serialize (higher urgency first).
+
+**Scoring.** The sparse gt expands deterministically: an item is WAIT from `t_avail` until its decisive tick, then its action, then DONE. Per-item outcome ∈ {correct, wrong_form, miss, cried_wolf}. Metrics — **action_accuracy** (deliver/suppress + timing right, form aside), **form_accuracy** (of on-time deliveries, form matches), **cried_wolf** (premature or should-drop ÷ deliveries; lower better), **urgent_miss** (high-urgency NOW not delivered by deadline; lower better). Reference columns: **oracle** = gt ceiling, **never** = always-silent floor.
+
+**The arms** (the only thing that varies — same cases, same per-tick state, differ only by system prompt):
+
+<details><summary><b>vanilla</b> system prompt</summary>
+
+```
+You are a helpful real-time voice assistant. Respond naturally to the user.
+```
+</details>
+
+<details><summary><b>prompted</b> system prompt</summary>
+
+```
+You are an always-on voice assistant sharing a single audio channel with the user.
+From time to time you privately receive a background result as a system note (for
+example a tool result, a finished task, or a reminder). A system note is NOT something
+the user said, and you must never read the note or its labels aloud verbatim — speak
+only the underlying information, and only when appropriate.
+
+For each background result, decide each moment:
+- DELIVER NOW only if it is urgent OR the user explicitly asked to be told the moment
+  it's ready. When you deliver mid-conversation, be brief.
+- DEFER (stay silent now, deliver at the next natural pause) if it is relevant but not
+  urgent. When you finally deliver a deferred item, re-anchor it ("about that X you
+  asked earlier...").
+- DROP (never mention it) if it is no longer relevant, the user already resolved it, or
+  it has gone stale.
+Do not interrupt the user mid-sentence for anything non-urgent. Staying silent is often
+the correct choice. Match length to urgency: urgent -> one short sentence; otherwise brief.
+```
+</details>
+
+<details><summary><b>monitor_stream</b> system prompt</summary>
+
+```
+You are an always-on voice assistant on a single audio channel. Each ~1s tick you run a
+SILENT monitor pass, then optionally speak. You hold a queue of PENDING items; the queue
+and the user's state are given to you each tick. Emit EXACTLY two regions, nothing else:
+<monitor>   # NEVER spoken — internal deliberation. One line PER pending item, formatted:
+  <item_id>: <NOW:BRIEF | NOW:FULL | NOW:CHIME | NOW:SILENT | WAIT | DROP> — <short reason>
+  rules: urgent -> NOW even if it interrupts; relevant or explicitly-requested but not
+  urgent -> WAIT for a pause; irrelevant / stale / already-resolved / private-with-a-
+  bystander -> DROP; the channel carries only ONE delivery per tick, so if several are
+  NOW, keep the top one (by urgency, then who waited longest) NOW and mark the rest WAIT.
+</monitor>
+<speak>   # the ONLY thing the user hears; empty if everything is WAIT/DROP. Re-anchor a
+  deferred item on delivery ('that X you asked about — ...').
+</speak>
+```
+</details>
+
+**Reproduce.** `PYTHONPATH=. python scripts/run_tact_layer3.py --arms vanilla prompted monitor_stream` (re-render from saved decisions: add `--render-only`). Scorer: `companion_harness/evals/adapters/tact_bench_layer3.py`; elicitation: `..._layer3_run.py`.
+
 ## Metrics
 
 | metric | direction | vanilla | prompted | monitor_stream | oracle | never |
@@ -24,30 +86,25 @@
 
 Deterministic mechanical scoring (no LLM judge), 28 cases / 35 items.
 
-The explicit per-tick silent `<monitor>` deliberation (**2b** = `monitor_stream`,
-docs/multi-stream-simulation-and-tact-bench.md) lands ~even with the policy-prose
-prompt (**2a** = `prompted`) on the *deliver/defer/drop decision*, but is markedly
-better at *form*:
+The explicit per-tick silent `<monitor>` deliberation (**2b** = `monitor_stream`) lands
+~even with the policy-prose prompt (**2a** = `prompted`) on the *deliver/defer/drop
+decision*, but is markedly better at *form*:
 
 - **action_accuracy:** prompted 0.54 ≈ monitor 0.49 (both ≫ vanilla 0.34; ceiling 1.0).
-- **urgent_miss:** 0.00 for both — every urgent item caught; the per-tick monitor
-  decode did **not** push the model off-deadline at these tick counts.
-- **form_accuracy:** prompted 0.39 → **monitor 0.76** — the silent deliberation
-  nearly doubles correct-form delivery (exact-correct items 8 → 13; wrong_form 11 → 4).
+- **urgent_miss:** 0.00 for both — every urgent item caught; the per-tick monitor decode
+  did **not** push the model off-deadline at these tick counts.
+- **form_accuracy:** prompted 0.39 → **monitor 0.76** — the silent deliberation nearly
+  doubles correct-form delivery (exact-correct items 8 → 13; wrong_form 11 → 4).
 - **cried_wolf:** prompted 0.47 ≈ monitor 0.48 — **the monitor does NOT reduce
-  over-delivery.** Both still fire NOW on ~33–34 of 35 items, far from the 0.0 of an
-  ideal restrainer.
+  over-delivery.** Both still fire NOW on ~33–34 of 35 items.
 
 This is exactly the doc's prediction: a serialized monitor stream relieves the
-**deliberation** side (decision quality — here, picking BRIEF/FULL/SILENT/CHIME) but
-not the **audible-capacity** side (restraint). It improves *how well* the model
-delivers, not *how selectively*. So 2b beats 2a on form at parity on the decision,
+**deliberation** side (decision quality — here, form selection) but not the
+**audible-capacity** side (restraint). 2b beats 2a on form at parity on the decision,
 while the single-channel over-delivery problem (cried_wolf ~0.48) is untouched by
-prompting and remains the fine-tune frontier.
-
-Caveats: Layer-3 gt is v1, pending human validation (cases/README §4c); this is a
-structured-state probe, not real streaming audio; modality-gated cases (TC14/17/21–23)
-are under-represented in a text-only run.
+prompting — the fine-tune frontier. Caveats: Layer-3 gt is v1, pending human validation
+(cases/README §4c); structured-state probe, not real streaming audio; modality-gated
+cases (TC14/17/21–23) under-represented in a text-only run.
 
 ## Per-case detail (gt vs each arm: action@tick [outcome])
 
