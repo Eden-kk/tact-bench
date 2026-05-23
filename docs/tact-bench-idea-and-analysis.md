@@ -4,20 +4,22 @@ topic: multi_modality_ai_assistant
 summary: TACT-Bench (Tactful Agent Communication on a Timeline) idea & analysis — testing whether a streaming agent can decide whether/when/in-what-form/in-what-order to surface results it already holds on a single output channel; consolidates the capability framing, component decomposition, ability map, comparison to ~25 existing benchmarks, novelty matrix, and application scenarios.
 date: 2026-05-22
 status: draft
-links: [[tact-bench-capability-and-gap]], [[tact-bench-minicpm-instrument]], [[tact-bench-design]], [[proagentbench]], [[full-duplex-bench]], [[spot-bench]], [[streamready]], [[intelligent-notification-systems-survey]]]
+links: [[tact-bench-capability-and-gap]], [[tact-bench-harness-and-adapters]], [[tact-bench-design]], [[proagentbench]], [[full-duplex-bench]], [[spot-bench]], [[streamready]], [[intelligent-notification-systems-survey]]]
 ---
 
 # TACT-Bench — idea & analysis
 
 **TACT-Bench** = *Tactful Agent Communication on a Timeline*.
 
-> Doc 1 of 3. The polished idea/analysis layer. Working trail in [[tact-bench-capability-and-gap]]; concrete spec in [[tact-bench-design]]; pilot in [[minicpm-vanilla-vs-prompted-pilot]].
+> Doc 1 of 3. The polished idea/analysis layer. Working trail in [[tact-bench-capability-and-gap]]; concrete spec in [[tact-bench-design]]; pilot in [[tact-bench-pilot-protocol]].
 
 ## The idea
 
 Every existing agent benchmark assumes **output is always due**: there's a question to answer, a tool to call, a stream event to react to — the only question is whether the output is *correct*. A real ambient assistant faces the opposite problem. It continuously produces candidate things to say (tool results, background-reasoner conclusions, memory-triggered reminders, proactive observations), and the *right move is often to say nothing now* — defer to a better moment, or drop it entirely. This benchmark measures exactly that under-served decision:
 
 > Given a result the agent **already holds**, decide — on a **single scarce output channel** — **whether / when / in what form / in what priority order** to surface it, conditioned on urgency, topical relevance, standing user instructions, and interruption cost, with **staying silent as a first-class correct action**.
+
+**Model scope.** TACT-Bench evaluates a *policy*, not an architecture — it applies to any omni *or* text-only model that can hold a result and shares one output channel (for a turn-based model, one output turn). MiniCPM-o is a *reference adapter*, not the target; the adapter contract and model classes (streaming-omni / full-duplex / turn-based-text / cascade) are in [[tact-bench-design]] §1.1.
 
 ## Background — why now
 
@@ -98,12 +100,12 @@ Three communities each own a *piece*; none owns the whole. (Full landscape and p
 - **Risk — ground-truth validity.** "Correct" delivery is a modeling choice; the factorial label policy ([[tact-bench-design]]) is *defensible*, not *true*. Human validation on a subset is mandatory before headline claims.
 - **Risk — contrived scenarios.** Synthetic scenarios threaten external validity; grounding a subset in real sessions (ProAgentBench / π-Bench traces) is the guard.
 - **Scope dependency.** Value scales with agent autonomy/ambient-ness; for a reactive chatbot (user asks → model answers), the user already gated the output, so this matters little. It's a *policy/UX* capability, invisible to capability leaderboards — which is precisely why a dedicated benchmark is needed.
-- **Prompt-vs-finetune question.** Whether this ability is reachable by prompting or only by fine-tuning is itself a research question; the pilot ([[minicpm-vanilla-vs-prompted-pilot]]) probes the prompting side first.
+- **Prompt-vs-finetune question.** Whether this ability is reachable by prompting or only by fine-tuning is itself a research question; the pilot ([[tact-bench-pilot-protocol]]) probes the prompting side first.
 
 ## How this maps to the multi-modal assistant project
 
 This *is* the missing UX layer of the vault throughline. Audio+video+memory give the assistant things to perceive, remember, and compute; this benchmark certifies the layer that decides **when to speak** — the difference between a reactive assistant and a genuinely ambient one.
 
-- **Subsystem affected:** the output-gate/scheduler between result-producers and the single audio channel (the `as_duplex` release decision in [[tact-bench-minicpm-instrument]]).
+- **Subsystem affected:** the output-gate/scheduler between result-producers and the single audio channel (the `as_duplex` release decision in [[tact-bench-harness-and-adapters]]).
 - **Design decision it informs:** whether to ship MiniCPM-o with a prompted delivery policy (cheap, maybe insufficient) or fine-tune it (the spec this benchmark would produce). The pilot answers which.
 - **Throughline:** audio + video + memory + **knowing when to speak**.

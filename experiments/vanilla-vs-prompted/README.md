@@ -2,7 +2,7 @@
 
 **Goal (one line):** measure whether *prompting alone* gives MiniCPM-o 4.5 good "when/whether/how to surface a held result" judgment, versus its default behavior — a cheap **go/no-go** before building the full TACT-Bench or fine-tuning.
 
-This is the executable form of [`docs/minicpm-vanilla-vs-prompted-pilot.md`](../../docs/minicpm-vanilla-vs-prompted-pilot.md) (rationale) and uses the operational definitions in [`docs/tact-bench-design.md`](../../docs/tact-bench-design.md) §3.2 (breakpoint, urgency, form, …) and the run loop in [`docs/tact-bench-minicpm-instrument.md`](../../docs/tact-bench-minicpm-instrument.md).
+This is the executable form of [`docs/tact-bench-pilot-protocol.md`](../../docs/tact-bench-pilot-protocol.md) (rationale) and uses the operational definitions in [`docs/tact-bench-design.md`](../../docs/tact-bench-design.md) §3.2 (breakpoint, urgency, form, …) and the run loop in [`docs/tact-bench-harness-and-adapters.md`](../../docs/tact-bench-harness-and-adapters.md).
 
 ---
 

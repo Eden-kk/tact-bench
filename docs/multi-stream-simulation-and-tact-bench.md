@@ -4,7 +4,7 @@ topic: multi_modality_ai_assistant
 summary: Captures the multi-stream-LLM → MiniCPM prompt-simulation thread (serialized think/tool/speech, async tool calls) and connects it to TACT-Bench — the shared root is single-channel contention; a simulated "monitor stream" is the mechanism a TDM model uses to make good delivery decisions, and TACT-Bench is the instrument that measures whether decoupling deliberation from output helps.
 date: 2026-05-22
 status: draft
-links: [[moshi-speech-text-foundation]], [[tact-bench-capability-and-gap]], [[tact-bench-design]], [[tact-bench-minicpm-instrument]], [[minicpm-vanilla-vs-prompted-pilot]], [[evaluating-fast-loop-vs-slow-loop-model-choices]]]
+links: [[moshi-speech-text-foundation]], [[tact-bench-capability-and-gap]], [[tact-bench-design]], [[tact-bench-harness-and-adapters]], [[tact-bench-pilot-protocol]], [[evaluating-fast-loop-vs-slow-loop-model-choices]]]
 ---
 
 # Multi-stream simulation on MiniCPM, and its link to TACT-Bench
@@ -83,7 +83,7 @@ Make "how decoupled is deliberation from output" the independent variable; score
 | 3 | **Async harness arbitrator** | a separate loop/model arbitrates the queue out-of-band | infra; poor-man's parallel stream |
 | 4 | **Fine-tuned / true multi-stream** | a dedicated concurrent monitor stream | training; model doesn't exist off-the-shelf |
 
-The pilot ([[minicpm-vanilla-vs-prompted-pilot]]) is points 1, 2a, 2b. The headline contrast for *this* thread is **2a vs 2b**: does structuring deliberation as an explicit serialized stream beat merely stating the policy?
+The pilot ([[tact-bench-pilot-protocol]]) is points 1, 2a, 2b. The headline contrast for *this* thread is **2a vs 2b**: does structuring deliberation as an explicit serialized stream beat merely stating the policy?
 
 ## 6. Combine, help, or new topic? — fold as an axis
 

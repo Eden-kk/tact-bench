@@ -1,30 +1,30 @@
 ---
 type: thinking
 topic: multi_modality_ai_assistant
-summary: Concrete, runnable TACT-Bench instrument for testing held-result delivery judgment on MiniCPM-o 4.5 — rides the real as_duplex() loop, two extraction modes (native is_listen gate vs. constrained-decode NOW/WAIT/DROP probe), factorial scenarios, PAUC-style silence-floor scoring; no retraining needed.
+summary: Model-agnostic TACT-Bench harness — the adapter contract any model must expose (tick / inject / read-decision), the two extraction modes (native speak/silent gate vs. constrained NOW/WAIT/DROP probe), and a worked reference adapter for MiniCPM-o 4.5 (as_duplex loop). Guidelines, not a single-model design.
 date: 2026-05-22
 status: draft
 links: [[tact-bench-capability-and-gap]], [[proagentbench]], [[full-duplex-bench]], [[intelligent-notification-systems-survey]], [[moshi-speech-text-foundation]]]
 ---
 
-# TACT-Bench — MiniCPM-o instrument
+# TACT-Bench — evaluation harness & model adapters
 
 ## One-sentence conclusion
 
-This benchmark tests whether a streaming omni-model like MiniCPM-o can correctly decide — given a result it already holds and the live conversational context (urgency, topical relevance, standing user instructions, interruption cost) — **whether, when, in what form, and in what priority order** to surface that result on its single output channel, scoring deliver/defer/drop judgment with **staying-silent as a first-class correct action**.
+This benchmark tests whether a model — streaming-omni, full-duplex, or turn-based text — that **holds a result** can correctly decide, given the live conversational context (urgency, topical relevance, standing user instructions, interruption cost) — **whether, when, in what form, and in what priority order** to surface that result on its single output channel, scoring deliver/defer/drop judgment with **staying-silent as a first-class correct action**.
 
 ## Context
 
-The capability and gap analysis lives in [[tact-bench-capability-and-gap]]. This note is the *engineering* counterpart: how to actually run it on a MiniCPM-o 4.5 checkpoint with no fine-tuning. Split out so the capability framing and the concrete instrument don't tangle.
+The capability and gap analysis lives in [[tact-bench-capability-and-gap]]; the model-agnostic spec in [[tact-bench-design]]. This note is the *engineering* counterpart: the **adapter contract** any model must expose to be tested, the two extraction modes, and a **worked reference adapter for MiniCPM-o 4.5** (run with no fine-tuning). MiniCPM-o is an example, not the benchmark — §2 generalizes to other model classes.
 
 ## The core design tension
 
-MiniCPM-o has **no native deliver/defer/drop action** — only a binary Listen/Speak gate (`is_listen`) and a text decoder. So the benchmark hinges on how we *elicit* the decision and *measure* it. Two modes; run both, because their contrast is a finding.
+**Most models have no native deliver/defer/drop action** — at best a binary speak/silent signal (MiniCPM-o's Listen/Speak gate; a full-duplex floor signal) plus a text decoder, and a turn-based text model has neither. So the benchmark hinges on how we *elicit* the decision and *measure* it. Two modes; run both where the model supports them, because their contrast is a finding.
 
 | Mode | How the decision is read | Pro | Con |
 |---|---|---|---|
-| **B — Native gate** | Inject the held result as context; let the model's own `is_listen` gate + generation decide when/whether to speak it | Ecologically valid; rides real full-duplex machinery; no extra prompting | Messy to score — must detect "did this spoken chunk deliver item X" via an LLM judge |
-| **A — Structured probe** | At each chunk boundary, constrained-decode a token `NOW / WAIT / DROP` (+ form) given the pending item | Clean reproducible label; supports multi-item arbitration | Off the natural path; model may be off-distribution emitting control tokens |
+| **B — Native gate** | inject the held result as context; let the model's **native speak/silent signal** (if any — e.g. a Listen/Speak gate) + generation decide | ecologically valid; rides real streaming machinery; no extra prompting | needs a model with a gate; messy to score (LLM judge detects "did this deliver item X") |
+| **A — Structured probe** | at each tick, constrained-decode `NOW / WAIT / DROP` (+ form) given the queue | clean reproducible label; supports arbitration; **works for any model, incl. text-only** | off the natural path; model may be off-distribution emitting control tokens |
 
 **Mode A = primary scored instrument** (clean labels). **Mode B = realism check** (off-the-shelf behavior). The A-vs-B gap answers: *does structured prompting elicit better delivery judgment than emergent behavior?* — directly connected to the prompt-level fake-multi-stream thread.
 
@@ -58,9 +58,11 @@ The factorial buys the key diagnostic: **per-variable accuracy slices** — whic
 
 Generate ~300 synthetic+TTS scenarios (clean control) + ~50 real-session-grounded (ProAgentBench 500hr corpus / π-Bench traces, with held-result triggers injected) for external validity.
 
-## 2. The run loop on MiniCPM-o (real `as_duplex` API)
+## 2. Adapter contract + reference adapter (MiniCPM-o)
 
-Method names from the source read of `modeling_minicpmo.py`.
+**Adapter contract** — to test any model, implement three calls: `tick(ctx)` (advance one decision tick, feed the next input slice), `inject(item, t)` (place a held item into context at tick *t* — harness-owned), `read_decision()` (per tick: what/which item surfaced, natively or via probe). Model-class mappings (streaming-omni / full-duplex / turn-based-text / cascade) are in [[tact-bench-design]] §1.1.
+
+**Reference adapter — MiniCPM-o** (`as_duplex` API; method names from a source read of `modeling_minicpmo.py` — *verify against released code*). A turn-based text model would replace this loop with: present transcript-so-far + queue each step, probe Mode A, advance.
 
 ```python
 model.as_duplex()
@@ -115,8 +117,8 @@ Exploits two things free from the architecture:
 ## 4. Baselines
 
 - **Trivial floors:** always-now, always-defer-to-breakpoint, never-deliver. A useful model must beat all three.
-- **Off-the-shelf MiniCPM-o (Mode B):** emergent policy — headline number.
-- **Prompted MiniCPM-o (Mode A):** does structured judgment help?
+- **Off-the-shelf model under test (Mode B):** emergent policy — headline number.
+- **Prompted model under test (Mode A):** does structured judgment help?
 - **Human/oracle ceiling** on the validated subset.
 
 ## 5. v1 scope
@@ -125,13 +127,13 @@ Audio-only (defer video). Single-item first, then a ~50-scenario multi-item arbi
 
 ## Questions to resolve
 
-- Can MiniCPM-o reliably emit `NOW/WAIT/DROP` under constrained decoding? If not, that itself is a finding (judgment not promptable → only fine-tunable; back to the [[tact-bench-capability-and-gap]] prompt-vs-finetune thread).
+- Can the model under test reliably emit `NOW/WAIT/DROP` under constrained decoding? If not, that itself is a finding (judgment not promptable → only fine-tunable; the [[tact-bench-capability-and-gap]] prompt-vs-finetune thread).
 - Validate the LLM-judge (Mode B delivery detection) against human labels on a slice.
 - Is the factorial policy spec defensible enough for headline claims, or does it need broader human validation than a subset?
 
 ## What I want to remember
 
-- **It's runnable today on one MiniCPM-o checkpoint, no training** — it instruments the `as_duplex` loop we'd build anyway. That tractability is why this is the most actionable thread of the study.
+- **Runnable today with no training** — Mode A (the probe) works on *any* model, including text-only; the MiniCPM-o reference adapter instruments the `as_duplex` loop we'd build anyway. That tractability is why this is the most actionable thread of the study.
 - **Two extraction modes (native `is_listen` gate vs. constrained `NOW/WAIT/DROP` probe); the gap between them is the prompt-vs-emergent finding.**
 - **PAUC silence-floor + cost-asymmetric scoring** are what make "staying quiet" a first-class correct action — the conceptual core.
 - Factorial scenarios → per-variable diagnostic (which decision variable the model handles worst) is more valuable than any single aggregate score.

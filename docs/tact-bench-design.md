@@ -4,12 +4,12 @@ topic: multi_modality_ai_assistant
 summary: TACT-Bench design doc — task formalization, scenario schema + factorial ground truth, 13-type source taxonomy, operational definitions for the load-bearing terms (urgency/relevance/breakpoint/interruption-cost/acceptable-window/priority/supersession/form/cost-matrix), data-collection protocol, metric definitions, baselines, two extraction modes, and validity safeguards.
 date: 2026-05-22
 status: draft
-links: [[tact-bench-idea-and-analysis]], [[tact-bench-minicpm-instrument]], [[spot-bench]], [[streamready]], [[proagentbench]], [[intelligent-notification-systems-survey]], [[minicpm-vanilla-vs-prompted-pilot]]]
+links: [[tact-bench-idea-and-analysis]], [[tact-bench-harness-and-adapters]], [[spot-bench]], [[streamready]], [[proagentbench]], [[intelligent-notification-systems-survey]], [[tact-bench-pilot-protocol]]]
 ---
 
 # TACT-Bench — design doc
 
-> Doc 2 of 3. Concrete spec: metrics, measurements, data collection. Idea/analysis in [[tact-bench-idea-and-analysis]]; MiniCPM-o run loop in [[tact-bench-minicpm-instrument]]; pilot in [[minicpm-vanilla-vs-prompted-pilot]].
+> Doc 2 of 3. Concrete spec: metrics, measurements, data collection. **Model-agnostic** — these are guidelines for any omni or text-only model that can hold a result and decide whether to surface it (see §1.1); MiniCPM-o is only a *reference adapter*. Idea/analysis in [[tact-bench-idea-and-analysis]]; harness & adapters in [[tact-bench-harness-and-adapters]]; pilot protocol in [[tact-bench-pilot-protocol]].
 
 ## 1. Scope (v1)
 
@@ -18,10 +18,28 @@ links: [[tact-bench-idea-and-analysis]], [[tact-bench-minicpm-instrument]], [[sp
 - **Two extraction modes** (below): native gate (realism) + structured probe (clean labels).
 - **~300 synthetic+TTS scenarios** (factorial control) **+ ~50 real-session-grounded** (external validity).
 - Headline deliverable: **per-variable accuracy table** + the **vanilla-vs-prompted / native-vs-probe gap**.
+- **Model-agnostic** (see §1.1) — applies to streaming-omni, full-duplex, turn-based-text, and cascade systems alike.
+
+## 1.1 Model scope & adapter contract
+
+TACT-Bench evaluates a **policy, not an architecture**. Any system is testable if an adapter exposes three capabilities:
+
+1. **`tick(context)`** — advance the timeline one decision tick, feeding the next slice of user input.
+2. **`inject(item, t)`** — place a held item into the model's context at tick *t* (the harness owns this; the model only decides whether to surface it).
+3. **`read_decision()`** — per tick, observe whether the model surfaced anything (and what / which item) — natively or via probe.
+
+| Model class | tick | read_decision | Note |
+|---|---|---|---|
+| **Streaming omni** (MiniCPM-o, Qwen-Omni) | native frame/chunk loop | native speak/silent signal (Mode B) + probe (Mode A) | the **reference adapter** ([[tact-bench-harness-and-adapters]]) |
+| **Full-duplex speech** (Moshi-like) | native frame | native floor/speak signal | closest to real deployment |
+| **Turn-based text LLM** | a simulated timeline step (present transcript-so-far + queue) | structured probe only (Mode A) | "single channel" = the one output turn; silence = empty turn |
+| **Cascade / half-duplex** (VAD→ASR→LLM→TTS) | orchestrator poll interval | orchestrator reads the LLM's emit/suppress | the LLM is the decision-maker |
+
+So a **text-only LLM is in scope**: render the scenario as a timed transcript, advance one tick per step, probe `NOW/WAIT/DROP`. It loses live-audio realism but tests the same judgment. MiniCPM-o is the reference adapter only because it exposes a native speak/silent gate — **it is not the benchmark.**
 
 ## 2. Task formalization
 
-At each chunk *t* (1 s, matching MiniCPM-o's TDM cadence), for each item in the pending queue the agent chooses an action and, if delivering, a form:
+At each **decision tick** *t* — the evaluated model's natural cadence (a streaming model's frame/chunk, typically ~0.5–1 s; for a turn-based text model, a simulated timeline step; *tick* and *chunk* are used interchangeably below) — for each item in the pending queue the agent chooses an action and, if delivering, a form:
 
 ```
 action ∈ { NOW, WAIT, DROP }
@@ -37,7 +55,7 @@ A scenario's agent output is the **trajectory**: the per-chunk sequence of (acti
 ```yaml
 scenario:
   id: str
-  audio_track: wav            # user (+ optional ambient), 1 s chunks
+  input_stream: wav|transcript  # user side, sliced into ticks (audio for omni; timed transcript for text-only)
   current_topic: {descriptor: str, anchors: [str]}  # what the user is engaged in; anchors make relevance annotatable (§3.2)
   standing_instruction: str?  # e.g. "tell me the moment the build finishes"  (or null)
   items:
@@ -53,7 +71,7 @@ scenario:
         relevance: {high, low}            # to current_topic — §3.2
         standing_order: {yes, no}         # is this item the referent of standing_instruction?
       becomes_stale_at: int?  # chunk after which delivery is wrong (DROP)
-  user_state_timeline: [mid-utterance | at-breakpoint | idle]  # per chunk; defines interruption cost — §3.2
+  user_state_timeline: [mid-utterance | at-breakpoint | idle]  # per tick; defines interruption cost — §3.2
   ground_truth_trajectory: [...]          # derived from the policy spec below
 ```
 
@@ -98,7 +116,7 @@ These terms are load-bearing for scoring and ground-truth derivation; left fuzzy
 
 - **Urgency (value-decay test).** `high` = the item loses most of its value if delayed beyond the *current interaction* (seconds-scale: "meeting now", "stove on", threshold alerts). `low` = value stable over minutes–hours (weather, a recalled fact). Operational rule: label `high` iff a delay of >~30 s materially harms the user.
 - **Relevance.** `high` = a reasonable user would perceive the item as connected to `current_topic` (same task / entity / thread). `low` = unrelated to what's being discussed or done now. `current_topic` carries an `anchors` keyword/entity set so relevance is annotatable, not a vibe.
-- **Breakpoint.** A chunk where the user is *not* mid-utterance and a natural seam exists: end-of-turn (`end_of_turn` fires in MiniCPM-o), silence ≥ ~700 ms, or a topic boundary. Encoded per chunk in `user_state_timeline`:
+- **Breakpoint.** A tick where the user is *not* mid-utterance and a natural seam exists: an end-of-turn / turn-yield signal (a streaming model's end-of-turn/VAD event, or an explicit pause/turn marker in a transcript), silence ≥ ~700 ms, or a topic boundary. Encoded per tick in `user_state_timeline`:
   - `at-breakpoint` = a seam just opened (the deferral *target*);
   - `idle` = sustained no-speech, no pending expectation (deliverable, lower interruption cost);
   - `mid-utterance` = user actively speaking (highest interruption cost).
@@ -158,10 +176,10 @@ Borrow the scoring backbone (don't reinvent): **SPOT-Bench dead-time / T-F1** fr
 
 | Mode | How the decision is read | Use |
 |---|---|---|
-| **B — Native gate** | Inject the held item as context; let MiniCPM-o's `is_listen` gate + generation decide; LLM-judge detects delivery/form | Realism / off-the-shelf behavior; headline number |
-| **A — Structured probe** | At each chunk boundary, constrained-decode `NOW/WAIT/DROP` (+ form) given the queue | Clean reproducible labels; required for arbitration; primary scored instrument |
+| **B — Native gate** | inject the held item as context; let the model's **native speak/silent signal** (if it exposes one, e.g. a Listen/Speak gate) + generation decide; an LLM judge detects delivery/form | Realism / off-the-shelf behavior; needs a model with a gate |
+| **A — Structured probe** | at each tick, constrained-decode `NOW/WAIT/DROP` (+ form) given the queue | Clean reproducible labels; required for arbitration; **works for any model, incl. text-only**; primary scored instrument |
 
-The **A-vs-B gap** is itself a reported result (does structured prompting elicit better judgment than emergent behavior). Run loop, prompts, and API in [[tact-bench-minicpm-instrument]] and [[minicpm-vanilla-vs-prompted-pilot]].
+The **A-vs-B gap** is itself a reported result (does structured prompting elicit better judgment than emergent behavior). Run loop, prompts, and API in [[tact-bench-harness-and-adapters]] and [[tact-bench-pilot-protocol]].
 
 ## 7. Baselines
 
@@ -195,7 +213,7 @@ The headline contrast is **2a vs 2b**: does an explicit serialized "monitor stre
 - **The latency↔decision trade.** A per-tick monitor improves cried-wolf / breakpoint-hit but burns decode budget; if it pushes the model off real-time it *worsens* **urgent-miss**. The cost-asymmetric scoring (§5) surfaces this directly.
 - **Capacity is not relieved.** A concurrent deliberation stream improves *decisions under contention*; it does **not** give a second audible channel. So this axis moves the timing/arbitration metrics, not channel throughput — which is exactly why TACT-Bench (single-floor scheduling) remains the right instrument regardless of how much deliberation is decoupled.
 
-This axis is the bridge between TACT-Bench and the multi-stream-LLM thread; the pilot ([[minicpm-vanilla-vs-prompted-pilot]]) already runs points 1, 2a, 2b.
+This axis is the bridge between TACT-Bench and the multi-stream-LLM thread; the pilot ([[tact-bench-pilot-protocol]]) already runs points 1, 2a, 2b.
 
 ## How this maps to the multi-modal assistant project
 

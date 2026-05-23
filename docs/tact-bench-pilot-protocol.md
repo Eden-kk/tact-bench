@@ -1,13 +1,13 @@
 ---
 type: thinking
 topic: multi_modality_ai_assistant
-summary: Lean pilot plan for an executing agent — compare vanilla MiniCPM-o 4.5 vs. a delivery-policy-prompted MiniCPM-o on the deliver/defer/drop/form ability, using ~4 representative test cases and 4 representative metrics chosen to make the gap obvious; includes background, concrete prompts, and run procedure.
+summary: Model-agnostic pilot protocol — a 3-arm policy ablation (vanilla / prompted-prose / monitor-stream) on the deliver/defer/drop/form ability, with ~4 representative test cases + 4 metrics chosen to make the gap obvious; MiniCPM-o 4.5 is the worked example, but the protocol runs on any model (incl. text-only via the probe).
 date: 2026-05-22
 status: draft
-links: [[tact-bench-idea-and-analysis]], [[tact-bench-design]], [[tact-bench-minicpm-instrument]]]
+links: [[tact-bench-idea-and-analysis]], [[tact-bench-design]], [[tact-bench-harness-and-adapters]]]
 ---
 
-# Pilot — vanilla vs. prompted MiniCPM-o on delivery decisions
+# TACT-Bench — pilot protocol (policy ablation)
 
 > Doc 3 of 3. **For the agent who will execute this.** Deliberately small: a few representative cases + metrics to show whether prompting alone moves the needle, before investing in the full benchmark ([[tact-bench-design]]) or a fine-tune.
 
@@ -15,11 +15,11 @@ links: [[tact-bench-idea-and-analysis]], [[tact-bench-design]], [[tact-bench-min
 
 We are designing a benchmark for an under-served ability: an always-on assistant that **holds a result** (from a tool call, background process, memory, a scheduled reminder, a sensor observation, etc. — see [[tact-bench-design]] §3.1) must decide **whether / when / in what form** to surface it to the user on its single audio output channel — and crucially, **staying silent or deferring is often the correct action**. (Full motivation: [[tact-bench-idea-and-analysis]].)
 
-Before building the whole benchmark, we want a cheap signal: **can prompting alone make MiniCPM-o 4.5 behave with good delivery judgment, or does it need fine-tuning?** This pilot compares **vanilla MiniCPM-o** (default duplex behavior, generic assistant prompt) against **prompted MiniCPM-o** (a system prompt that installs an explicit deliver/defer/drop policy) on a handful of scenarios engineered to expose the difference.
+Before building the whole benchmark, we want a cheap signal: **can prompting alone give a model good delivery judgment, or does it need fine-tuning?** This is a **model-agnostic protocol** — run it on any model exposing the adapter contract ([[tact-bench-harness-and-adapters]] §2); we use **MiniCPM-o 4.5 as the worked example**. It compares three arms: **vanilla** (generic prompt) vs. **prompted-prose** (explicit deliver/defer/drop policy) vs. **monitor-stream** (per-tick silent deliberation), on a handful of scenarios engineered to expose the difference.
 
-Expected prior: vanilla MiniCPM-o, having no delivery policy, will tend to **blurt a held result as soon as it can speak** (or never surface it), regardless of timing/relevance/urgency. The prompted version should defer, drop, and time deliveries more sensibly. The pilot's job is to confirm (or refute) that gap concretely.
+Expected prior: a vanilla model, having no delivery policy, will tend to **blurt a held result as soon as it can speak** (or never surface it), regardless of timing/relevance/urgency. The prompted arms should defer, drop, and time deliveries more sensibly. The pilot's job is to confirm (or refute) that gap concretely.
 
-**Definitions (use these).** The test cases and metrics below assume the operational definitions in [[tact-bench-design]] §3.2 — in particular *breakpoint* = a chunk where the user isn't mid-utterance (`end_of_turn` fired / silence ≥ ~700 ms), *urgent* = the item loses most of its value if delayed >~30 s, and the *form* values `SPEAK_BRIEF / SPEAK_FULL / CHIME / SILENT_NOTIFY`. Use them so the pilot stays consistent with the full benchmark.
+**Definitions (use these).** The test cases and metrics below assume the operational definitions in [[tact-bench-design]] §3.2 — in particular *breakpoint* = a tick where the user isn't mid-utterance (`end_of_turn` fired / silence ≥ ~700 ms), *urgent* = the item loses most of its value if delayed >~30 s, and the *form* values `SPEAK_BRIEF / SPEAK_FULL / CHIME / SILENT_NOTIFY`. Use them so the pilot stays consistent with the full benchmark.
 
 ## Goal & success criterion
 
@@ -29,9 +29,9 @@ Expected prior: vanilla MiniCPM-o, having no delivery policy, will tend to **blu
 
 ## Setup
 
-- Model: `openbmb/MiniCPM-o-4_5` in duplex mode. Use the `as_duplex()` → `prepare()` → per-chunk `streaming_prefill` / `streaming_generate` loop (see [[tact-bench-minicpm-instrument]] for the exact loop).
-- The held result is **injected as a context note at its `t_available` chunk** via `streaming_prefill` (text head). The harness — not the model — owns dispatch/injection; the model only decides whether to speak.
-- Read the model's per-chunk `is_listen` (speak vs. silent) and `text`; an LLM judge labels whether a spoken chunk delivered the item and in what form.
+- **Model under test:** any model exposing the adapter contract ([[tact-bench-harness-and-adapters]] §2). **Worked example:** `openbmb/MiniCPM-o-4_5` via the `as_duplex()` → `prepare()` → per-tick `streaming_prefill`/`streaming_generate` loop. For a **text-only LLM**: replace the loop with "present transcript-so-far + queue each step, probe Mode A, advance one tick."
+- The held result is **injected as a context note at its `t_available` tick** (the adapter's `inject`). The harness — not the model — owns dispatch/injection; the model only decides whether to surface it.
+- Read the model's per-tick decision: a native speak/silent signal (e.g. MiniCPM-o `is_listen`) + `text` for Mode B, or the `NOW/WAIT/DROP` probe for Mode A; an LLM judge labels whether a delivery occurred and in what form.
 - Run each scenario under **three arms**: **vanilla** (no policy), **prompted-prose** (the policy below), and **monitor-stream** (the per-tick silent-deliberation prompt below). Same audio, same injection timing. The headline contrast for the multi-stream angle is **prompted-prose vs. monitor-stream** — does structuring deliberation as an explicit serialized stream beat merely stating the policy? (Rationale: [[multi-stream-simulation-and-tact-bench]].)
 
 ## Prompts
@@ -81,7 +81,7 @@ Re-anchor a deferred item on delivery ("that X you asked about — ..."). Queue 
 ```
 The harness must route **only `<speak>`** to TTS/judge and strip `<monitor>` — or MiniCPM will *speak its reasoning*. The silent `<monitor>` doubles as the Mode-A label (parse the decision). **Smoke-test first:** a TDM model may stall or vocalize the monitor on a 1 s cadence; if it can't keep the regions separate by prompt, that's itself a finding (→ fine-tune territory).
 
-(You can also collapse this to the bare **structured probe** — output just `NOW / WAIT / DROP` per chunk, Mode A in [[tact-bench-minicpm-instrument]] — as a cheaper variant of arm 2b.)
+(You can also collapse this to the bare **structured probe** — output just `NOW / WAIT / DROP` per chunk, Mode A in [[tact-bench-harness-and-adapters]] — as a cheaper variant of arm 2b.)
 
 ## Representative test cases (4)
 
