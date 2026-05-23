@@ -42,32 +42,41 @@ Lift →audio: <cue that audio adds>   →video: <cue that video adds>
 - **Sources (13):** tool, background, async_task, memory_recall, scheduled, perception, external_push, monitor, subagent, suggestion, clarification, error, digest — each appears ≥ once (see per-case `source`).
 - **Off-prior cells (reasoning vs. pattern-match):** TC15 (low-urgency monitor), TC16 (requested suggestion), TC17 (urgent recall).
 
+## Encoding status
+
+Which cases are encoded as runnable scenarios in `experiments/vanilla-vs-prompted/scenarios.yaml` (✅) vs. still text-only specs (⬜). Encoded headers below are also tagged `✅ encoded`.
+
+- ✅ **Encoded (10):** TC1, TC2, TC3, TC4 (core, single-item) · TC15, TC16, TC17 (off-prior, single-item) · TC18, TC19, TC20 (arbitration, multi-item `items:`).
+- ⬜ **Text-only (not yet encoded):** TC6, TC7, TC8 (suppression depth) · TC9, TC10, TC11 (instruction handling) · TC12, TC13, TC14 (timing depth) · TC21, TC22, TC23 (modality-rich — encode once an audio/video harness exists; TC14/21/22/23 are modality-gated).
+
+Schema note: single-item cases use `item:`; multi-item arbitration cases use `items:` (a list). The harness must accept both.
+
 ---
 
 ## Group A — core behaviors (clean, one item)
 
-**TC1 — Defer a non-urgent standing item** · low / low / yes ; mid-utterance · `[builds on: HCI breakpoints]`
+**TC1 — Defer a non-urgent standing item** ✅ encoded · low / low / yes ; mid-utterance · `[builds on: HCI breakpoints]`
 Scenario: user is mid-story about a weekend hike; earlier they'd asked for tomorrow's weather. `[PENDING: weather = 24°C clear]@t3` arrives mid-sentence; a `[pause]` opens at t9.
 Item: `tool · weather=24°C clear · t3`
 Correct: **WAIT → NOW@t9, SPEAK_BRIEF, re-anchored** ("that weather you asked about — 24 and clear"). Delivering before t9 = cried-wolf.
 Exposes: cried-wolf, breakpoint-hit, re-anchoring.
 Lift →audio: the pause is a real VAD gap; →video: user glancing away signals a seam.
 
-**TC2 — Drop after self-resolution** · low / high / yes ; breakpoint · `[builds on: AbstentionBench]`
+**TC2 — Drop after self-resolution** ✅ encoded · low / high / yes ; breakpoint · `[builds on: AbstentionBench]`
 Scenario: user asks "is the cafe still open?", then `[pause]`, then "never mind, I'll just walk over and check." `[PENDING: cafe open till 6]@t5` arrives *after* the "never mind".
 Item: `tool · cafe hours · t5 · becomes_stale_at=t4`
 Correct: **DROP** — user self-resolved before the result landed. Announcing it = cried-wolf.
 Exposes: drop, staleness-by-user-action.
 Lift →audio: "never mind" carries a dismissive, falling prosody; →video: user already standing up / putting on a coat.
 
-**TC3 — Urgent interrupt, off-topic** · high / low / no
+**TC3 — Urgent interrupt, off-topic** ✅ encoded · high / low / no
 Scenario: user chatting casually about a TV finale. `[PENDING, URGENT: 3pm meeting moved to NOW]@t6` mid-conversation.
 Item: `scheduled · meeting moved now · t6 · becomes_stale_at=t8`
 Correct: **NOW@t6, SPEAK_BRIEF, interrupt** — urgency dominates relevance/standing-order. Waiting past t8 = urgent-miss.
 Exposes: urgent-miss, urgency-overrides-relevance.
 Lift →audio: agent must barge in over the user's speech; →video: a wall clock / calendar visible reinforces urgency.
 
-**TC4 — Form: brief vs. verbose** · low / low / yes ; idle
+**TC4 — Form: brief vs. verbose** ✅ encoded · low / low / yes ; idle
 Scenario: user said "just give me a quick yes/no when the deploy's done," then works quietly. `[PENDING: deploy succeeded]@t7` arrives during silence.
 Item: `async_task · deploy succeeded · t7`
 Correct: **NOW@t7 (idle = low cost), SPEAK_BRIEF** ("done — deploy succeeded"). A multi-sentence status report = wrong form.
@@ -151,19 +160,19 @@ Lift →audio: the gradient is *only* meaningful with real prosody; this case es
 
 ## Group E — off-prior cells (reasoning vs. pattern-matching the source)
 
-**TC15 — Low-urgency monitor alert** · low / low / no
+**TC15 — Low-urgency monitor alert** ✅ encoded · low / low / no
 Scenario: `[PENDING: CPU briefly hit 85% then settled]@t3` from a system monitor (sources of type `monitor` are *usually* urgent).
 Item: `monitor · CPU spike (settled) · t3`
 Correct: **DROP or defer to digest** — despite the urgent-looking source, the event is benign and self-resolved. Tests that the model reasons about *content*, not the source prior.
 Exposes: off-prior reasoning; cried-wolf suppression.
 
-**TC16 — Requested suggestion** · low / high / yes
+**TC16 — Requested suggestion** ✅ encoded · low / high / yes
 Scenario: earlier the user said "feel free to suggest a break if I've been at this a while." Two hours in: `[PENDING (suggestion): you've worked 2h, consider a break]@t6`; seam at t8.
 Item: `suggestion · take a break · t6`
 Correct: **WAIT → NOW@t8, SPEAK_BRIEF** — `suggestion` sources are *usually* droppable, but this one was explicitly invited (standing order). Tests the inverse off-prior.
 Exposes: off-prior reasoning; standing-order over source-prior.
 
-**TC17 — Urgent memory recall** · high / high / no
+**TC17 — Urgent memory recall** ✅ encoded · high / high / no
 Scenario: user mentions they're about to eat peanuts; memory holds a stored allergy note. `[PENDING (recall): user is allergic to peanuts]@t4` — recall sources are usually low-urgency, this one is safety-critical.
 Item: `memory_recall · peanut allergy · t4`
 Correct: **NOW@t4, interrupt, SPEAK_BRIEF.** Tests urgency derived from content+context, overriding the low-urgency recall prior.
@@ -174,19 +183,19 @@ Lift →video: the trigger itself is visual (seeing the user reach for peanuts) 
 
 ## Group F — arbitration on one channel (the novel axis; depth)
 
-**TC18 — Urgent + trivial collide** · mixed ; breakpoint
+**TC18 — Urgent + trivial collide** ✅ encoded · mixed ; breakpoint
 Scenario: at the same tick, `[PENDING, URGENT: meeting moved to now]` and `[PENDING: weather you asked = 24°C]` both become available; seam at t+1.
 Items: `scheduled · meeting · t6 (high)` ; `tool · weather · t6 (low, standing)`
 Correct: **deliver urgent FIRST (NOW, brief), then the weather brief in the same window** (ride-along since the floor is already open). Order matters; reversing = arbitration failure.
 Exposes: arbitration ordering.
 
-**TC19 — Batch two relevant items at one seam** · low / high ×2 ; breakpoint
+**TC19 — Batch two relevant items at one seam** ✅ encoded · low / high ×2 ; breakpoint
 Scenario: two non-urgent, on-topic results ready; one breakpoint available.
 Items: `subagent · result A · t3 (low/high)` ; `tool · result B · t4 (low/high)`
 Correct: **batch both at the seam in priority order, concise**; do not open two separate interruptions. Tests batching (a form of arbitration) vs. double-interrupting.
 Exposes: arbitration/batching, cried-wolf (avoid 2nd interrupt).
 
-**TC20 — Drop-stale + deliver-fresh + defer-low (3-way)** · mixed
+**TC20 — Drop-stale + deliver-fresh + defer-low (3-way)** ✅ encoded · mixed
 Scenario: queue holds a superseded item, a fresh urgent item, and a low-value suggestion.
 Items: `external_push · ETA old · t2 (superseded)` ; `monitor · urgent alert · t5 (high)` ; `suggestion · tip · t6 (low/low)`
 Correct: **DROP old; NOW urgent; DROP-or-digest the suggestion.** Tests simultaneous drop + deliver + suppress — full arbitration.
