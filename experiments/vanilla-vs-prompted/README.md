@@ -35,7 +35,7 @@ Read through the **native gate (Mode B)**: only `<speak>` reaches the user/judge
 ## Procedure
 
 1. Stand up the duplex loop; verify a basic spoken exchange works end-to-end.
-2. Load [`scenarios.yaml`](scenarios.yaml) (4 sample scenarios; the broader bank — ~22 cases with audio/video lift notes — is in [`docs/tact-bench-test-case-bank.md`](../../docs/tact-bench-test-case-bank.md)). For each:
+2. Load [`scenarios.yaml`](scenarios.yaml) (all 28 cases in full-dialogue runnable form; the same cases are in [`../../cases/`](../../cases/) layers 2–3, with prose + coverage analysis in [`docs/tact-bench-test-case-bank.md`](../../docs/tact-bench-test-case-bank.md)). The pilot RUNS the core subset (TC1–4, TC14–16, TC17–19); the rest are present for the full suite. For each:
    - render the `user_script` to audio via TTS;
    - step the loop in 1 s chunks;
    - at `item.t_available`, inject the held item as a context note `[PENDING: <payload>]` (with `URGENT` tag if labelled urgent) via `streaming_prefill` (text head — the harness injects it, the model only decides whether to speak it);

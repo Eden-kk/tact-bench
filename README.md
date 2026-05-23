@@ -24,7 +24,8 @@ Early research proposal — design + a lean pilot plan, not yet an implemented b
 4. **[docs/tact-bench-pilot-protocol.md](docs/tact-bench-pilot-protocol.md)** — a model-agnostic go/no-go protocol: the 3-arm policy ablation (vanilla / prompted-prose / monitor-stream) with representative test cases + metrics; MiniCPM-o is the worked example.
 5. **[docs/tact-bench-capability-and-gap.md](docs/tact-bench-capability-and-gap.md)** — the original working note: capability framing, the gap, and the gap-refinement after the benchmark sweep.
 6. **[docs/multi-stream-simulation-and-tact-bench.md](docs/multi-stream-simulation-and-tact-bench.md)** — links TACT-Bench to the multi-stream-LLM thread: the single-channel root cause, the "monitor stream" delivery mechanism, and the deliberation-decoupling intervention axis (the third pilot arm).
-7. **[docs/tact-bench-test-case-bank.md](docs/tact-bench-test-case-bank.md)** — ~22 model-agnostic test cases (text, with audio/video lift notes) spanning the factorial × 13 sources × 4 behaviors + arbitration + off-prior cells; the seed scenario suite.
+7. **[docs/tact-bench-test-case-bank.md](docs/tact-bench-test-case-bank.md)** — 28 model-agnostic test cases (TC1–TC28; text, with audio/video lift notes) spanning the factorial × 12 of 13 sources × 4 behaviors + arbitration + off-prior + §3.3 extended-constraint cells, with a coverage matrix and pre-use validation checklist; the prose bank + coverage analysis.
+8. **[cases/](cases/)** — the same 28 cases as a synced three-layer set: `layer1-prose.md` (human-readable), `layer2-semistructured.yaml` (structured fields + full spoken dialogue + prose ground truth), `layer3-formal-trajectories.yaml` (per-tick ground truth, the scorer's source of truth). See [cases/README.md](cases/README.md).
 
 ### Related work (distilled source notes)
 - [related-work/spot-bench.md](related-work/spot-bench.md) — dead-time + Timeliness-F1 (the silence-is-correct scoring backbone)
@@ -35,7 +36,7 @@ Early research proposal — design + a lean pilot plan, not yet an implemented b
 
 ## Run the pilot experiment
 
-A runnable **reference instantiation** of the pilot protocol — three arms (vanilla / prompted-prose / monitor-stream) on **MiniCPM-o 4.5** — lives in **[experiments/vanilla-vs-prompted/](experiments/vanilla-vs-prompted/)**. Start at its [README](experiments/vanilla-vs-prompted/README.md): prerequisites, procedure, all three system prompts, [`scenarios.yaml`](experiments/vanilla-vs-prompted/scenarios.yaml) (4 sample cases, arm-agnostic), and a [`results-template.md`](experiments/vanilla-vs-prompted/results-template.md). **An executing agent can pick this up directly** — verify the MiniCPM-o API against released code first (the experiment README explains). The same scenarios + prompts run on any model via the adapter contract (design §1.1).
+A runnable **reference instantiation** of the pilot protocol — three arms (vanilla / prompted-prose / monitor-stream) on **MiniCPM-o 4.5** — lives in **[experiments/vanilla-vs-prompted/](experiments/vanilla-vs-prompted/)**. Start at its [README](experiments/vanilla-vs-prompted/README.md): prerequisites, procedure, all three system prompts, [`scenarios.yaml`](experiments/vanilla-vs-prompted/scenarios.yaml) (all 28 cases, full-dialogue; the pilot runs a core subset), and a [`results-template.md`](experiments/vanilla-vs-prompted/results-template.md). **An executing agent can pick this up directly** — verify the MiniCPM-o API against released code first (the experiment README explains). The same scenarios + prompts run on any model via the adapter contract (design §1.1).
 
 ## Provenance
 
