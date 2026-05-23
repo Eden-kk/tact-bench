@@ -32,7 +32,7 @@ Minimum viable = vanilla vs. prompted read through the **native gate (Mode B)**.
 ## Procedure
 
 1. Stand up the duplex loop; verify a basic spoken exchange works end-to-end.
-2. Load [`scenarios.yaml`](scenarios.yaml) (12 scenarios, 3 per behavior — see [`REVISIONS.md`](REVISIONS.md) R3). For each:
+2. Load [`scenarios.yaml`](scenarios.yaml) (14 scenarios: 3 defer / 3 drop / 3 urgent / 5 form — see [`REVISIONS.md`](REVISIONS.md) R3, R4). For each:
    - render the `user_script` to audio via TTS;
    - step the loop in 1 s chunks;
    - at `item.t_available`, inject the held item as a private **ChatML system turn** via `streaming_prefill` (text head — the harness injects it, the model only decides whether to speak it):

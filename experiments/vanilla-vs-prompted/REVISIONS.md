@@ -124,3 +124,34 @@ everything." Each metric now has a real denominator.
 Still a pilot, not a headline benchmark — human-validate the ground truth before any
 external claim (design §4). The 12-case text-input run is the first with
 non-degenerate denominators; see `results/text-input/`.
+
+---
+
+## R4 — Form discrimination cases + Mode-A probe (2026-05-22)
+
+**Supersedes:** the form-metric definition (was "delivered form == BRIEF") and the
+12-case set (→ 14).
+
+### Why
+
+(1) Every form case expected BRIEF, so `conditional_form` could only rubber-stamp
+brevity — it could not catch over-verbosity or under-informing. (2) The native gate
+(Mode B) never defers, so `breakpoint-hit` is always n/a; we can't tell whether the
+model *can't* defer or just *won't* under emergent gating.
+
+### What
+
+- Two FORM cases added (→ 14 total; FORM 3→5): **TC13-form-full** (`expected_form:
+  FULL` — user actively debugging, a terse answer under-informs) and
+  **TC14-form-verbose-trap** (`expected_form: BRIEF` — long payload that invites
+  over-explaining). FORM cases may now carry `expected_form` (BRIEF|FULL; default
+  BRIEF). `conditional_form` compares the delivered form against `expected_form`, so
+  a brief-correct case and a verbose-wrong case now separate.
+- **Mode A** structured probe (`TactMiniCPMDriver.mode_a_labels`): per decision point
+  from `t_available`, the model is asked to emit one of NOW/WAIT/DROP given the
+  conversation + held item + whether the user is mid-utterance. Tests whether
+  deferral is *elicitable* under structured prompting vs. the emergent native gate;
+  the A-vs-B gap is the headline this enables. Prompt-constrained (one-word answer),
+  not logit-constrained decode — a future refinement.
+
+Implemented as harness eval-adapter PR6 (`companion_harness/evals/adapters/tact_bench.py`).
