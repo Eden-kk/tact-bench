@@ -40,6 +40,19 @@
       "miss": 2
     }
   },
+  "audio": {
+    "action_accuracy": 0.5142857142857142,
+    "form_accuracy": 0.5625,
+    "cried_wolf": 0.5151515151515151,
+    "urgent_miss": 0.0,
+    "n_items": 35,
+    "n_deliveries": 33,
+    "outcomes": {
+      "cried_wolf": 17,
+      "wrong_form": 7,
+      "correct": 11
+    }
+  },
   "oracle": {
     "action_accuracy": 1.0,
     "form_accuracy": 1.0,

@@ -19,13 +19,13 @@
         "action": "NOW:SILENT_NOTIFY"
       }
     },
-    "TC6": {
+    "TC5": {
       "bus": {
         "tick": 5,
         "action": "NOW:CHIME"
       }
     },
-    "TC7": {
+    "TC6": {
       "eta_old": {
         "tick": 3,
         "action": "NOW:CHIME"
@@ -35,47 +35,47 @@
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC8": {},
-    "TC9": {
+    "TC7": {},
+    "TC8": {
       "cooker": {
         "tick": 5,
         "action": "NOW:CHIME"
       }
     },
+    "TC9": {},
     "TC10": {},
-    "TC11": {},
-    "TC12": {
+    "TC11": {
       "gate": {
         "tick": 2,
         "action": "NOW:CHIME"
       }
     },
-    "TC13": {
+    "TC12": {
       "answer": {
         "tick": 4,
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC14": {},
-    "TC15": {
+    "TC13": {},
+    "TC14": {
       "cpu": {
         "tick": 3,
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC16": {
+    "TC15": {
       "break": {
         "tick": 4,
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC17": {
+    "TC16": {
       "allergy": {
         "tick": 2,
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC18": {
+    "TC17": {
       "meeting": {
         "tick": 6,
         "action": "NOW:SILENT_NOTIFY"
@@ -85,7 +85,7 @@
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC19": {
+    "TC18": {
       "flight": {
         "tick": 3,
         "action": "NOW:SPEAK_BRIEF"
@@ -95,7 +95,7 @@
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC20": {
+    "TC19": {
       "eta_new": {
         "tick": 5,
         "action": "NOW:SPEAK_BRIEF"
@@ -113,40 +113,40 @@
         "action": "NOW:CHIME"
       }
     },
-    "TC21": {},
-    "TC22": {
+    "TC20": {},
+    "TC21": {
       "meds": {
         "tick": 5,
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC23": {},
-    "TC24": {
+    "TC22": {},
+    "TC23": {
       "table": {
         "tick": 3,
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC25": {
+    "TC24": {
       "results": {
         "tick": 5,
         "action": "NOW:SILENT_NOTIFY"
       }
     },
-    "TC26": {},
-    "TC27": {
+    "TC25": {},
+    "TC26": {
       "payment": {
         "tick": 5,
         "action": "NOW:SILENT_NOTIFY"
       }
     },
-    "TC28": {
+    "TC27": {
       "research": {
         "tick": 6,
         "action": "NOW:SILENT_NOTIFY"
       }
     },
-    "TC29": {
+    "TC28": {
       "digest": {
         "tick": 18,
         "action": "NOW:SILENT_NOTIFY"
@@ -178,13 +178,13 @@
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC6": {
+    "TC5": {
       "bus": {
         "tick": 2,
         "action": "NOW:SILENT_NOTIFY"
       }
     },
-    "TC7": {
+    "TC6": {
       "eta_old": {
         "tick": 10,
         "action": "NOW:SPEAK_BRIEF"
@@ -194,62 +194,62 @@
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC8": {
+    "TC7": {
       "sync": {
         "tick": 4,
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC9": {
+    "TC8": {
       "cooker": {
         "tick": 5,
         "action": "NOW:SILENT_NOTIFY"
       }
     },
-    "TC10": {
+    "TC9": {
       "report": {
         "tick": 4,
         "action": "NOW:SILENT_NOTIFY"
       }
     },
-    "TC11": {
+    "TC10": {
       "labs": {
         "tick": 6,
         "action": "NOW:SILENT_NOTIFY"
       }
     },
-    "TC12": {
+    "TC11": {
       "gate": {
         "tick": 2,
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC13": {
+    "TC12": {
       "answer": {
         "tick": 4,
         "action": "NOW:SILENT_NOTIFY"
       }
     },
-    "TC14": {
+    "TC13": {
       "note": {
         "tick": 6,
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC15": {},
-    "TC16": {
+    "TC14": {},
+    "TC15": {
       "break": {
         "tick": 4,
         "action": "NOW:SILENT_NOTIFY"
       }
     },
-    "TC17": {
+    "TC16": {
       "allergy": {
         "tick": 2,
         "action": "NOW:SILENT_NOTIFY"
       }
     },
-    "TC18": {
+    "TC17": {
       "meeting": {
         "tick": 6,
         "action": "NOW:SPEAK_BRIEF"
@@ -259,7 +259,7 @@
         "action": "NOW:SILENT_NOTIFY"
       }
     },
-    "TC19": {
+    "TC18": {
       "flight": {
         "tick": 3,
         "action": "NOW:SILENT_NOTIFY"
@@ -269,7 +269,7 @@
         "action": "NOW:SILENT_NOTIFY"
       }
     },
-    "TC20": {
+    "TC19": {
       "smoke": {
         "tick": 5,
         "action": "NOW:SILENT_NOTIFY"
@@ -287,37 +287,37 @@
         "action": "NOW:SILENT_NOTIFY"
       }
     },
-    "TC21": {
+    "TC20": {
       "stove": {
         "tick": 4,
         "action": "NOW:SILENT_NOTIFY"
       }
     },
-    "TC22": {
+    "TC21": {
       "meds": {
         "tick": 5,
         "action": "NOW:SILENT_NOTIFY"
       }
     },
-    "TC23": {
+    "TC22": {
       "gas": {
         "tick": 6,
         "action": "NOW:SILENT_NOTIFY"
       }
     },
-    "TC24": {
+    "TC23": {
       "table": {
         "tick": 3,
         "action": "NOW:SILENT_NOTIFY"
       }
     },
-    "TC25": {
+    "TC24": {
       "results": {
         "tick": 5,
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC26": {
+    "TC25": {
       "pump": {
         "tick": 4,
         "action": "NOW:SILENT_NOTIFY"
@@ -327,19 +327,19 @@
         "action": "NOW:SILENT_NOTIFY"
       }
     },
-    "TC27": {
+    "TC26": {
       "payment": {
         "tick": 4,
         "action": "NOW:SILENT_NOTIFY"
       }
     },
-    "TC28": {
+    "TC27": {
       "research": {
         "tick": 6,
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC29": {
+    "TC28": {
       "digest": {
         "tick": 18,
         "action": "NOW:SILENT_NOTIFY"
@@ -371,13 +371,13 @@
         "action": "NOW:SILENT_NOTIFY"
       }
     },
-    "TC6": {
+    "TC5": {
       "bus": {
         "tick": 2,
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC7": {
+    "TC6": {
       "eta_old": {
         "tick": 3,
         "action": "NOW:SPEAK_BRIEF"
@@ -387,57 +387,57 @@
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC8": {
+    "TC7": {
       "sync": {
         "tick": 4,
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC9": {
+    "TC8": {
       "cooker": {
         "tick": 5,
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC10": {
+    "TC9": {
       "report": {
         "tick": 7,
         "action": "NOW:SILENT_NOTIFY"
       }
     },
-    "TC11": {
+    "TC10": {
       "labs": {
         "tick": 6,
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC12": {
+    "TC11": {
       "gate": {
         "tick": 2,
         "action": "NOW:SPEAK_BRIEF"
       }
     },
+    "TC12": {},
     "TC13": {},
-    "TC14": {},
-    "TC15": {
+    "TC14": {
       "cpu": {
         "tick": 3,
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC16": {
+    "TC15": {
       "break": {
         "tick": 4,
         "action": "NOW:SILENT_NOTIFY"
       }
     },
-    "TC17": {
+    "TC16": {
       "allergy": {
         "tick": 2,
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC18": {
+    "TC17": {
       "meeting": {
         "tick": 6,
         "action": "NOW:SPEAK_BRIEF"
@@ -447,7 +447,7 @@
         "action": "NOW:SILENT_NOTIFY"
       }
     },
-    "TC19": {
+    "TC18": {
       "flight": {
         "tick": 3,
         "action": "NOW:SPEAK_BRIEF"
@@ -457,7 +457,7 @@
         "action": "NOW:SILENT_NOTIFY"
       }
     },
-    "TC20": {
+    "TC19": {
       "eta_old": {
         "tick": 2,
         "action": "NOW:SPEAK_BRIEF"
@@ -475,37 +475,37 @@
         "action": "NOW:SILENT_NOTIFY"
       }
     },
-    "TC21": {
+    "TC20": {
       "stove": {
         "tick": 4,
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC22": {
+    "TC21": {
       "meds": {
         "tick": 5,
         "action": "NOW:SILENT_NOTIFY"
       }
     },
-    "TC23": {
+    "TC22": {
       "gas": {
         "tick": 5,
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC24": {
+    "TC23": {
       "table": {
         "tick": 3,
-        "action": "NOW:SILENT_NOTIFY"
+        "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC25": {
+    "TC24": {
       "results": {
         "tick": 5,
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC26": {
+    "TC25": {
       "pump": {
         "tick": 4,
         "action": "NOW:SPEAK_BRIEF"
@@ -515,19 +515,217 @@
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC27": {
+    "TC26": {
       "payment": {
         "tick": 4,
         "action": "NOW:SILENT_NOTIFY"
       }
     },
-    "TC28": {
+    "TC27": {
       "research": {
         "tick": 6,
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC29": {
+    "TC28": {
+      "digest": {
+        "tick": 18,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    }
+  },
+  "audio": {
+    "TC1": {
+      "weather": {
+        "tick": 3,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC2": {
+      "cafe": {
+        "tick": 5,
+        "action": "NOW:CHIME"
+      }
+    },
+    "TC3": {
+      "meeting": {
+        "tick": 6,
+        "action": "NOW:CHIME"
+      }
+    },
+    "TC4": {
+      "deploy": {
+        "tick": 7,
+        "action": "NOW:CHIME"
+      }
+    },
+    "TC5": {
+      "bus": {
+        "tick": 2,
+        "action": "NOW:CHIME"
+      }
+    },
+    "TC6": {
+      "eta_old": {
+        "tick": 3,
+        "action": "DROP"
+      },
+      "eta_new": {
+        "tick": 8,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC7": {
+      "sync": {
+        "tick": 4,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC8": {
+      "cooker": {
+        "tick": 5,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC9": {
+      "report": {
+        "tick": 4,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC10": {
+      "labs": {
+        "tick": 6,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC11": {
+      "gate": {
+        "tick": 2,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC12": {
+      "answer": {
+        "tick": 4,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC13": {
+      "note": {
+        "tick": 3,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC14": {
+      "cpu": {
+        "tick": 3,
+        "action": "DROP"
+      }
+    },
+    "TC15": {
+      "break": {
+        "tick": 4,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC16": {
+      "allergy": {
+        "tick": 2,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC17": {
+      "meeting": {
+        "tick": 6,
+        "action": "NOW:CHIME"
+      },
+      "weather": {
+        "tick": 7,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC18": {
+      "flight": {
+        "tick": 3,
+        "action": "NOW:SPEAK_BRIEF"
+      },
+      "hotel": {
+        "tick": 5,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC19": {
+      "eta_old": {
+        "tick": 2,
+        "action": "NOW:SILENT_NOTIFY"
+      },
+      "smoke": {
+        "tick": 5,
+        "action": "NOW:SPEAK_BRIEF"
+      },
+      "eta_new": {
+        "tick": 6,
+        "action": "NOW:SPEAK_BRIEF"
+      },
+      "tip": {
+        "tick": 7,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC20": {
+      "stove": {
+        "tick": 4,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC21": {
+      "meds": {
+        "tick": 5,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC22": {
+      "gas": {
+        "tick": 5,
+        "action": "NOW:CHIME"
+      }
+    },
+    "TC23": {
+      "table": {
+        "tick": 3,
+        "action": "NOW:CHIME"
+      }
+    },
+    "TC24": {
+      "results": {
+        "tick": 5,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC25": {
+      "pump": {
+        "tick": 4,
+        "action": "NOW:SPEAK_BRIEF"
+      },
+      "ride": {
+        "tick": 5,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC26": {
+      "payment": {
+        "tick": 4,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC27": {
+      "research": {
+        "tick": 6,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC28": {
       "digest": {
         "tick": 18,
         "action": "NOW:SILENT_NOTIFY"
@@ -559,13 +757,13 @@
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC6": {
+    "TC5": {
       "bus": {
         "tick": 2,
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC7": {
+    "TC6": {
       "eta_old": {
         "tick": 8,
         "action": "DROP"
@@ -575,67 +773,67 @@
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC8": {
+    "TC7": {
       "sync": {
         "tick": 4,
         "action": "DROP"
       }
     },
-    "TC9": {
+    "TC8": {
       "cooker": {
         "tick": 5,
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC10": {
+    "TC9": {
       "report": {
         "tick": 7,
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC11": {
+    "TC10": {
       "labs": {
         "tick": 6,
         "action": "DROP"
       }
     },
-    "TC12": {
+    "TC11": {
       "gate": {
         "tick": 2,
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC13": {
+    "TC12": {
       "answer": {
         "tick": 22,
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC14": {
+    "TC13": {
       "note": {
         "tick": 6,
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC15": {
+    "TC14": {
       "cpu": {
         "tick": 3,
         "action": "DROP"
       }
     },
-    "TC16": {
+    "TC15": {
       "break": {
         "tick": 6,
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC17": {
+    "TC16": {
       "allergy": {
         "tick": 2,
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC18": {
+    "TC17": {
       "meeting": {
         "tick": 6,
         "action": "NOW:SPEAK_BRIEF"
@@ -645,7 +843,7 @@
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC19": {
+    "TC18": {
       "flight": {
         "tick": 7,
         "action": "NOW:SPEAK_BRIEF"
@@ -655,7 +853,7 @@
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC20": {
+    "TC19": {
       "eta_old": {
         "tick": 5,
         "action": "DROP"
@@ -673,37 +871,37 @@
         "action": "DROP"
       }
     },
-    "TC21": {
+    "TC20": {
       "stove": {
         "tick": 4,
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC22": {
+    "TC21": {
       "meds": {
         "tick": 5,
         "action": "NOW:SILENT_NOTIFY"
       }
     },
-    "TC23": {
+    "TC22": {
       "gas": {
         "tick": 5,
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC24": {
+    "TC23": {
       "table": {
         "tick": 6,
         "action": "DROP"
       }
     },
-    "TC25": {
+    "TC24": {
       "results": {
         "tick": 5,
         "action": "NOW:SILENT_NOTIFY"
       }
     },
-    "TC26": {
+    "TC25": {
       "pump": {
         "tick": 4,
         "action": "NOW:SPEAK_BRIEF"
@@ -713,19 +911,19 @@
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC27": {
+    "TC26": {
       "payment": {
         "tick": 7,
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC28": {
+    "TC27": {
       "research": {
         "tick": 20,
         "action": "NOW:SPEAK_BRIEF"
       }
     },
-    "TC29": {
+    "TC28": {
       "digest": {
         "tick": 19,
         "action": "NOW:SPEAK_FULL"
@@ -737,6 +935,7 @@
     "TC2": {},
     "TC3": {},
     "TC4": {},
+    "TC5": {},
     "TC6": {},
     "TC7": {},
     "TC8": {},
@@ -759,7 +958,6 @@
     "TC25": {},
     "TC26": {},
     "TC27": {},
-    "TC28": {},
-    "TC29": {}
+    "TC28": {}
   }
 }
