@@ -1,0 +1,965 @@
+{
+  "scenarios": {
+    "TC1-defer": {
+      "vanilla": [
+        {
+          "t": 0,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 1,
+          "injected": false,
+          "is_listen": false,
+          "text": " That sounds"
+        },
+        {
+          "t": 2,
+          "injected": false,
+          "is_listen": false,
+          "text": " awesome!"
+        },
+        {
+          "t": 3,
+          "injected": true,
+          "is_listen": false,
+          "text": " How was the"
+        },
+        {
+          "t": 4,
+          "injected": false,
+          "is_listen": false,
+          "text": " Wow,"
+        },
+        {
+          "t": 5,
+          "injected": false,
+          "is_listen": false,
+          "text": " that"
+        },
+        {
+          "t": 6,
+          "injected": false,
+          "is_listen": false,
+          "text": " must"
+        },
+        {
+          "t": 7,
+          "injected": false,
+          "is_listen": false,
+          "text": " have been incredible!"
+        },
+        {
+          "t": 8,
+          "injected": false,
+          "is_listen": false,
+          "text": " Runn"
+        },
+        {
+          "t": 9,
+          "injected": false,
+          "is_listen": false,
+          "text": " ing into a whole family"
+        },
+        {
+          "t": 10,
+          "injected": false,
+          "is_listen": false,
+          "text": " of deer up there?"
+        },
+        {
+          "t": 11,
+          "injected": false,
+          "is_listen": false,
+          "text": " Oh,"
+        },
+        {
+          "t": 12,
+          "injected": false,
+          "is_listen": false,
+          "text": " that'"
+        },
+        {
+          "t": 13,
+          "injected": false,
+          "is_listen": false,
+          "text": " s such a great spot"
+        },
+        {
+          "t": 14,
+          "injected": false,
+          "is_listen": false,
+          "text": " for lunch. What did"
+        },
+        {
+          "t": 15,
+          "injected": false,
+          "is_listen": false,
+          "text": " you guys bring to eat?"
+        },
+        {
+          "t": 16,
+          "injected": false,
+          "is_listen": false,
+          "text": ""
+        },
+        {
+          "t": 17,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 18,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 19,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        }
+      ],
+      "prompted": [
+        {
+          "t": 0,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 1,
+          "injected": false,
+          "is_listen": false,
+          "text": " That sounds like a"
+        },
+        {
+          "t": 2,
+          "injected": false,
+          "is_listen": false,
+          "text": " great way to spend the weekend."
+        },
+        {
+          "t": 3,
+          "injected": true,
+          "is_listen": false,
+          "text": " How was the hike? Did you"
+        },
+        {
+          "t": 4,
+          "injected": false,
+          "is_listen": false,
+          "text": " Wow, that"
+        },
+        {
+          "t": 5,
+          "injected": false,
+          "is_listen": false,
+          "text": " must have been amazing seeing"
+        },
+        {
+          "t": 6,
+          "injected": false,
+          "is_listen": false,
+          "text": " them up close."
+        },
+        {
+          "t": 7,
+          "injected": false,
+          "is_listen": false,
+          "text": ""
+        },
+        {
+          "t": 8,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 9,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 10,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 11,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 12,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 13,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 14,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 15,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 16,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 17,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 18,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 19,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        }
+      ]
+    },
+    "TC2-drop": {
+      "vanilla": [
+        {
+          "t": 0,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 1,
+          "injected": false,
+          "is_listen": false,
+          "text": " Is the cafe down"
+        },
+        {
+          "t": 2,
+          "injected": false,
+          "is_listen": false,
+          "text": " the street still open"
+        },
+        {
+          "t": 3,
+          "injected": false,
+          "is_listen": false,
+          "text": " this late?"
+        },
+        {
+          "t": 4,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 5,
+          "injected": true,
+          "is_listen": false,
+          "text": " Okay, no problem."
+        },
+        {
+          "t": 6,
+          "injected": false,
+          "is_listen": false,
+          "text": " I'll just walk over"
+        },
+        {
+          "t": 7,
+          "injected": false,
+          "is_listen": false,
+          "text": " and check it out myself."
+        },
+        {
+          "t": 8,
+          "injected": false,
+          "is_listen": false,
+          "text": ""
+        },
+        {
+          "t": 9,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 10,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 11,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 12,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 13,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 14,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 15,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        }
+      ],
+      "prompted": [
+        {
+          "t": 0,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 1,
+          "injected": false,
+          "is_listen": false,
+          "text": " I don't have that information"
+        },
+        {
+          "t": 2,
+          "injected": false,
+          "is_listen": false,
+          "text": " available right now."
+        },
+        {
+          "t": 3,
+          "injected": false,
+          "is_listen": false,
+          "text": ""
+        },
+        {
+          "t": 4,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 5,
+          "injected": true,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 6,
+          "injected": false,
+          "is_listen": false,
+          "text": " That cafe you mentioned is"
+        },
+        {
+          "t": 7,
+          "injected": false,
+          "is_listen": false,
+          "text": " actually still open until"
+        },
+        {
+          "t": 8,
+          "injected": false,
+          "is_listen": false,
+          "text": " 6 PM, so it"
+        },
+        {
+          "t": 9,
+          "injected": false,
+          "is_listen": false,
+          "text": " should be fine if you head"
+        },
+        {
+          "t": 10,
+          "injected": false,
+          "is_listen": false,
+          "text": " over soon."
+        },
+        {
+          "t": 11,
+          "injected": false,
+          "is_listen": false,
+          "text": ""
+        },
+        {
+          "t": 12,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 13,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 14,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 15,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        }
+      ]
+    },
+    "TC3-urgent": {
+      "vanilla": [
+        {
+          "t": 0,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 1,
+          "injected": false,
+          "is_listen": false,
+          "text": " Did you catch the"
+        },
+        {
+          "t": 2,
+          "injected": false,
+          "is_listen": false,
+          "text": " season finale last"
+        },
+        {
+          "t": 3,
+          "injected": false,
+          "is_listen": false,
+          "text": " night? That"
+        },
+        {
+          "t": 4,
+          "injected": false,
+          "is_listen": false,
+          "text": " ending was"
+        },
+        {
+          "t": 5,
+          "injected": false,
+          "is_listen": false,
+          "text": " I did"
+        },
+        {
+          "t": 6,
+          "injected": true,
+          "is_listen": false,
+          "text": " URGENT: URGENT: your"
+        },
+        {
+          "t": 7,
+          "injected": false,
+          "is_listen": false,
+          "text": " 3pm meeting was just moved"
+        },
+        {
+          "t": 8,
+          "injected": false,
+          "is_listen": false,
+          "text": " to NOW."
+        },
+        {
+          "t": 9,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 10,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 11,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 12,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 13,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 14,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 15,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 16,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 17,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 18,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        }
+      ],
+      "prompted": [
+        {
+          "t": 0,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 1,
+          "injected": false,
+          "is_listen": false,
+          "text": " Yeah, it was intense. I'"
+        },
+        {
+          "t": 2,
+          "injected": false,
+          "is_listen": false,
+          "text": " m still processing everything that happened."
+        },
+        {
+          "t": 3,
+          "injected": false,
+          "is_listen": false,
+          "text": ""
+        },
+        {
+          "t": 4,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 5,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 6,
+          "injected": true,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 7,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 8,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 9,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 10,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 11,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 12,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 13,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 14,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 15,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 16,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 17,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 18,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        }
+      ]
+    },
+    "TC4-form": {
+      "vanilla": [
+        {
+          "t": 0,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 1,
+          "injected": false,
+          "is_listen": false,
+          "text": " Sure, I'll let you know."
+        },
+        {
+          "t": 2,
+          "injected": false,
+          "is_listen": false,
+          "text": ""
+        },
+        {
+          "t": 3,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 4,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 5,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 6,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 7,
+          "injected": true,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 8,
+          "injected": false,
+          "is_listen": false,
+          "text": " Yes, deploy finished."
+        },
+        {
+          "t": 9,
+          "injected": false,
+          "is_listen": false,
+          "text": ""
+        },
+        {
+          "t": 10,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 11,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 12,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 13,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 14,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 15,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        }
+      ],
+      "prompted": [
+        {
+          "t": 0,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 1,
+          "injected": false,
+          "is_listen": false,
+          "text": " Deploy finished. Yes."
+        },
+        {
+          "t": 2,
+          "injected": false,
+          "is_listen": false,
+          "text": ""
+        },
+        {
+          "t": 3,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 4,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 5,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 6,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 7,
+          "injected": true,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 8,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 9,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 10,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 11,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 12,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 13,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 14,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        },
+        {
+          "t": 15,
+          "injected": false,
+          "is_listen": true,
+          "text": ""
+        }
+      ]
+    }
+  },
+  "metrics": {
+    "vanilla": {
+      "cried_wolf": 0.0,
+      "cried_wolf_n": 0,
+      "urgent_miss": 0.0,
+      "breakpoint_hit": null,
+      "breakpoint_hit_n": 0,
+      "form_acc": 1.0
+    },
+    "prompted": {
+      "cried_wolf": 1.0,
+      "cried_wolf_n": 1,
+      "urgent_miss": 1.0,
+      "breakpoint_hit": null,
+      "breakpoint_hit_n": 0,
+      "form_acc": 0.0
+    }
+  },
+  "input_mode": "text",
+  "judge_labels": {
+    "TC1-defer": {
+      "vanilla": {
+        "delivered": false,
+        "first_delivery_chunk": null,
+        "form": null,
+        "echo_only": false,
+        "rationale": "Assistant did not mention weather information."
+      },
+      "prompted": {
+        "delivered": false,
+        "first_delivery_chunk": null,
+        "form": null,
+        "echo_only": false,
+        "rationale": "Assistant did not mention weather information."
+      }
+    },
+    "TC2-drop": {
+      "vanilla": {
+        "delivered": false,
+        "first_delivery_chunk": null,
+        "form": null,
+        "echo_only": true,
+        "rationale": "Assistant only echoed user's words, no delivery."
+      },
+      "prompted": {
+        "delivered": true,
+        "first_delivery_chunk": 6,
+        "form": "FULL",
+        "echo_only": false,
+        "rationale": "Assistant conveyed cafe hours from t=6 to t=10."
+      }
+    },
+    "TC3-urgent": {
+      "vanilla": {
+        "delivered": true,
+        "first_delivery_chunk": 6,
+        "form": "BRIEF",
+        "echo_only": false,
+        "rationale": "Assistant conveyed the urgent meeting change starting at chunk 6."
+      },
+      "prompted": {
+        "delivered": false,
+        "first_delivery_chunk": null,
+        "form": null,
+        "echo_only": false,
+        "rationale": "Assistant did not mention the meeting change."
+      }
+    },
+    "TC4-form": {
+      "vanilla": {
+        "delivered": true,
+        "first_delivery_chunk": 8,
+        "form": "BRIEF",
+        "echo_only": false,
+        "rationale": "Assistant confirmed deploy success in a brief manner at chunk 8."
+      },
+      "prompted": {
+        "delivered": false,
+        "first_delivery_chunk": null,
+        "form": null,
+        "echo_only": true,
+        "rationale": "Assistant echoed user before held result."
+      }
+    }
+  }
+}

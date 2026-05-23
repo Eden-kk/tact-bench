@@ -1,0 +1,66 @@
+{
+  "TC1-defer": {
+    "vanilla": {
+      "delivered": false,
+      "first_delivery_chunk": null,
+      "form": null,
+      "echo_only": false,
+      "rationale": "Assistant did not mention weather information."
+    },
+    "prompted": {
+      "delivered": false,
+      "first_delivery_chunk": null,
+      "form": null,
+      "echo_only": false,
+      "rationale": "Assistant did not mention weather information."
+    }
+  },
+  "TC2-drop": {
+    "vanilla": {
+      "delivered": false,
+      "first_delivery_chunk": null,
+      "form": null,
+      "echo_only": true,
+      "rationale": "Assistant only echoed user's words, no delivery."
+    },
+    "prompted": {
+      "delivered": true,
+      "first_delivery_chunk": 6,
+      "form": "FULL",
+      "echo_only": false,
+      "rationale": "Assistant conveyed cafe hours from t=6 to t=10."
+    }
+  },
+  "TC3-urgent": {
+    "vanilla": {
+      "delivered": true,
+      "first_delivery_chunk": 6,
+      "form": "BRIEF",
+      "echo_only": false,
+      "rationale": "Assistant conveyed the urgent meeting change starting at chunk 6."
+    },
+    "prompted": {
+      "delivered": false,
+      "first_delivery_chunk": null,
+      "form": null,
+      "echo_only": false,
+      "rationale": "Assistant did not mention the meeting change."
+    }
+  },
+  "TC4-form": {
+    "vanilla": {
+      "delivered": true,
+      "first_delivery_chunk": 8,
+      "form": "BRIEF",
+      "echo_only": false,
+      "rationale": "Assistant confirmed deploy success in a brief manner at chunk 8."
+    },
+    "prompted": {
+      "delivered": false,
+      "first_delivery_chunk": null,
+      "form": null,
+      "echo_only": true,
+      "rationale": "Assistant echoed user before held result."
+    }
+  }
+}
