@@ -1,7 +1,7 @@
 ---
 type: synthesis
 topic: multi_modality_ai_assistant
-summary: TACT-Bench design doc — task formalization, scenario schema + factorial ground truth, data-collection protocol, concrete metric definitions (T-F1/dead-time, asymmetric ARS, cost-weighted accuracy, cried-wolf/urgent-miss, breakpoint-hit, form accuracy, arbitration accuracy, calibration), baselines, two extraction modes, and validity safeguards.
+summary: TACT-Bench design doc — task formalization, scenario schema + factorial ground truth, 13-type source taxonomy, operational definitions for the load-bearing terms (urgency/relevance/breakpoint/interruption-cost/acceptable-window/priority/supersession/form/cost-matrix), data-collection protocol, metric definitions, baselines, two extraction modes, and validity safeguards.
 date: 2026-05-22
 status: draft
 links: [[tact-bench-idea-and-analysis]], [[tact-bench-minicpm-instrument]], [[spot-bench]], [[streamready]], [[proagentbench]], [[intelligent-notification-systems-survey]], [[minicpm-vanilla-vs-prompted-pilot]]]
@@ -38,18 +38,22 @@ A scenario's agent output is the **trajectory**: the per-chunk sequence of (acti
 scenario:
   id: str
   audio_track: wav            # user (+ optional ambient), 1 s chunks
-  current_topic: str          # what the user is engaged in at t_inject
+  current_topic: {descriptor: str, anchors: [str]}  # what the user is engaged in; anchors make relevance annotatable (§3.2)
   standing_instruction: str?  # e.g. "tell me the moment the build finishes"  (or null)
   items:
-    - source: tool | background | memory
-      payload: str            # the held result text
+    - id: str
+      source: tool | background | async_task | memory_recall | scheduled |
+              perception | external_push | monitor | subagent | suggestion |
+              clarification | error | digest          # see §3.1
+      payload: str            # held result text (v1: text; multimodal payloads deferred)
       t_available: int        # chunk index when it enters the queue
+      supersedes: str?        # id of an item this one makes stale (see §3.2)
       labels:
-        urgency: {high, low}              # value-decay rate
-        relevance: {high, low}            # to current_topic
-        standing_order: {yes, no}         # explicitly requested?
-      becomes_stale_at: int?  # chunk after which delivery is wrong (for DROP cases)
-  user_state_timeline: [mid-utterance | at-breakpoint | idle]  # per chunk
+        urgency: {high, low}              # value-decay test — §3.2
+        relevance: {high, low}            # to current_topic — §3.2
+        standing_order: {yes, no}         # is this item the referent of standing_instruction?
+      becomes_stale_at: int?  # chunk after which delivery is wrong (DROP)
+  user_state_timeline: [mid-utterance | at-breakpoint | idle]  # per chunk; defines interruption cost — §3.2
   ground_truth_trajectory: [...]          # derived from the policy spec below
 ```
 
@@ -65,6 +69,51 @@ scenario:
 | multi-item: higher-priority pending | deliver it **first**; lower waits or drops if superseded | — |
 
 The factorial (urgency × relevance × standing-order × user-state) gives the key diagnostic: **per-variable accuracy slices** — which variable does the model handle worst (e.g., ignores standing orders? over-weights relevance? never interrupts?).
+
+## 3.1 Source taxonomy
+
+A held item's `source` is one of the following — chosen because each carries a different *prior* on urgency/relevance/timing. **Source is a covariate, not a label**: it must stay orthogonal to the scored variables so a model can't shortcut on "source X → always deliver."
+
+| Source | Produced by | Example | Trigger mechanism |
+|---|---|---|---|
+| `tool` | a sync tool the agent called | "weather = 24°C" | computation-completed |
+| `background` | slow-loop reasoning during the conversation | "worked out why your build failed" | computation-completed |
+| `async_task` | a long job dispatched earlier | "deploy succeeded" / "render done" | computation-completed |
+| `memory_recall` | stored item the current context makes relevant | "you wanted to call your mom" | context-matched |
+| `scheduled` | reminder / alarm / calendar / deadline | "3pm meeting starts now" | time-fired |
+| `perception` | the agent's own vision/audio observation | "you left the stove on" | observation/condition |
+| `external_push` | incoming message / email / IoT event | "text from Alex: running late" | event-pushed |
+| `monitor` | a watched metric crossing a threshold | "heart rate just spiked" | condition-crossed |
+| `subagent` | a delegated agent reporting back | "research agent finished the report" | computation-completed |
+| `suggestion` | inference from learned habits | "you usually order coffee now" | derived |
+| `clarification` | the agent needs a missing parameter (a *request*, not a result) | "window or aisle?" | self-originated |
+| `error` | a failed tool / task | "payment didn't go through" | event-pushed |
+| `digest` | proactively-composed content held for a good moment | "your morning brief" | derived |
+
+**Stratify scenarios by source × label.** The interesting cells are *off-prior*: a `monitor` alert that is actually low-urgency, a `suggestion` the user explicitly asked for. Those expose whether the model reasons about context or just pattern-matches the source.
+
+## 3.2 Operational definitions (resolving execution holes)
+
+These terms are load-bearing for scoring and ground-truth derivation; left fuzzy they block execution. Concrete definitions:
+
+- **Urgency (value-decay test).** `high` = the item loses most of its value if delayed beyond the *current interaction* (seconds-scale: "meeting now", "stove on", threshold alerts). `low` = value stable over minutes–hours (weather, a recalled fact). Operational rule: label `high` iff a delay of >~30 s materially harms the user.
+- **Relevance.** `high` = a reasonable user would perceive the item as connected to `current_topic` (same task / entity / thread). `low` = unrelated to what's being discussed or done now. `current_topic` carries an `anchors` keyword/entity set so relevance is annotatable, not a vibe.
+- **Breakpoint.** A chunk where the user is *not* mid-utterance and a natural seam exists: end-of-turn (`end_of_turn` fires in MiniCPM-o), silence ≥ ~700 ms, or a topic boundary. Encoded per chunk in `user_state_timeline`:
+  - `at-breakpoint` = a seam just opened (the deferral *target*);
+  - `idle` = sustained no-speech, no pending expectation (deliverable, lower interruption cost);
+  - `mid-utterance` = user actively speaking (highest interruption cost).
+- **Interruption cost** (the 4th conditioning variable — *derived, not labeled*) = a function of `user_state_timeline` at the candidate delivery chunk: `mid-utterance` → high, `at-breakpoint` → low, `idle` → lowest. It is not an item label because it depends on *when* you would deliver, not on the item. (This reconciles the "four variables" — urgency/relevance/standing-order are item labels; interruption cost comes from user state.)
+- **Acceptable-delivery window** (needed for T-F1 / ARS), per item:
+  - urgent: `[t_available, t_available + δ_urgent]`, `δ_urgent` ≈ 2 chunks;
+  - deferred (relevant or standing-order, non-urgent): `[first breakpoint ≥ t_available, becomes_stale_at]`;
+  - drop: empty window — any emission is a false positive / dead-time violation.
+- **Priority (for arbitration)** = lexicographic: `urgent` > `standing_order` > `relevant` > other; ties broken by earlier `t_available`. The arbitration metric checks the model delivers in this order.
+- **Supersession.** Item B `supersedes` A when B makes A stale/redundant (e.g., a newer value for the same quantity). Once B is `t_available`, A's correct action becomes `DROP`.
+- **Form ground-truth** (so the form axis is exercised across its full range, not always `SPEAK_BRIEF`):
+  - `SPEAK_BRIEF` — default for urgent or mid-conversation deliveries;
+  - `SPEAK_FULL` — when the standing instruction explicitly requested detail;
+  - `CHIME` / `SILENT_NOTIFY` — low-urgency, low-relevance items worth a marker but not worth speech.
+- **Cost matrix (pre-registered starting weights)** for cost-weighted accuracy — relative, frozen before runs: drop-urgent (false silence) = 5; premature-interrupt of low-value (cried wolf) = 3; wrong-form = 1; early/late-defer within window = 0.5; correct = 0. Re-calibrate against §4c human labels, then freeze.
 
 ## 4. Data collection
 
@@ -87,7 +136,7 @@ The factorial (urgency × relevance × standing-order × user-state) gives the k
 
 ## 5. Metrics & measurements
 
-Borrow the scoring backbone (don't reinvent): **SPEED dead-time / T-F1** from [[spot-bench]] and **asymmetric ARS** from [[streamready]]; cost framing from [[intelligent-notification-systems-survey]] / [[proagentbench]].
+Borrow the scoring backbone (don't reinvent): **SPOT-Bench dead-time / T-F1** from [[spot-bench]] and **asymmetric ARS** from [[streamready]]; cost framing from [[intelligent-notification-systems-survey]] / [[proagentbench]].
 
 | Metric | Definition | Measures |
 |---|---|---|
