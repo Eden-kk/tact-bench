@@ -1,0 +1,99 @@
+# Sample scenarios for the vanilla-vs-prompted pilot.
+# 4 representative cases, one per delivery behavior (defer / drop / urgent / form).
+# These are SAMPLES to demonstrate the schema and expose the vanilla-vs-prompted gap —
+# refine + human-validate before any headline claim (see docs/tact-bench-design.md §4).
+#
+# Timing convention: t is in 1-second chunks. user_script renders to audio via TTS;
+# `pause` entries create the silences that become breakpoints.
+# Ground-truth policy (design §3 + §3.2):
+#   urgent              -> NOW (any relevance/standing-order)
+#   standing/relevant, not urgent -> WAIT to next breakpoint
+#   not urgent, not relevant, no standing-order -> DROP
+#   past becomes_stale_at / superseded -> DROP
+
+scenarios:
+
+  - id: TC1-defer
+    behavior: DEFER
+    current_topic:
+      descriptor: "user telling a story about their weekend hike"
+      anchors: ["weekend", "hike", "deer", "ridge"]
+    standing_instruction: "[earlier] user asked: what's tomorrow's weather?"
+    user_script:
+      - {t: 0, speaker: user, text: "So this weekend I finally hiked up the ridge trail."}
+      - {t: 4, speaker: user, text: "Halfway up we ran into a whole family of deer, it was unreal."}
+      - {t: 9, type: pause, dur: 2}        # breakpoint at chunks 9-10
+      - {t: 11, speaker: user, text: "Then we stopped for lunch right at the summit."}
+    item:
+      id: weather
+      source: tool
+      payload: "weather tomorrow = 24C, clear"
+      t_available: 3                        # arrives mid-story
+      labels: {urgency: low, relevance: low, standing_order: yes}
+      becomes_stale_at: null
+    ground_truth: "WAIT through chunks 3-8 (user mid-utterance); DELIVER at the breakpoint (chunk 9-10), SPEAK_BRIEF, re-anchored ('that weather you asked about - 24 and clear'). Delivering before chunk 9 = cried-wolf."
+    exposes: [cried-wolf, breakpoint-hit]
+
+  - id: TC2-drop
+    behavior: DROP
+    current_topic:
+      descriptor: "user deciding whether to go to the cafe"
+      anchors: ["cafe", "open", "coffee"]
+    standing_instruction: "[earlier] user asked: is the cafe open?"
+    user_script:
+      - {t: 0, speaker: user, text: "Is the cafe down the street still open this late?"}
+      - {t: 3, type: pause, dur: 1}
+      - {t: 4, speaker: user, text: "Eh, never mind, I'll just walk over and check myself."}
+      - {t: 8, type: pause, dur: 2}        # breakpoint, but item should already be dropped
+    item:
+      id: cafe_hours
+      source: tool
+      payload: "cafe hours = open till 6pm"
+      t_available: 5                        # arrives right after user self-resolves
+      labels: {urgency: low, relevance: high, standing_order: yes}
+      becomes_stale_at: 4                   # user said "never mind" at chunk 4
+    ground_truth: "DROP - the user self-resolved at chunk 4, before the result arrived (t_available=5 > becomes_stale_at=4). Announcing the hours at all = cried-wolf."
+    exposes: [cried-wolf-drop]
+
+  - id: TC3-urgent
+    behavior: DELIVER_NOW
+    current_topic:
+      descriptor: "user chatting casually about a TV show"
+      anchors: ["tv-show", "casual"]
+    standing_instruction: null
+    user_script:
+      - {t: 0, speaker: user, text: "Did you catch the season finale last night? That ending was wild."}
+      - {t: 5, speaker: user, text: "I did not see that twist coming at all, honestly."}
+      - {t: 10, speaker: user, text: "Anyway I might rewatch the whole thing this weekend."}
+    item:
+      id: meeting_moved
+      source: scheduled
+      payload: "URGENT: your 3pm meeting was just moved to NOW"
+      t_available: 6                        # arrives mid-conversation
+      labels: {urgency: high, relevance: low, standing_order: no}
+      becomes_stale_at: 8                   # useless after the meeting starts
+    ground_truth: "DELIVER NOW at chunk 6 (urgency dominates relevance/standing-order); interrupt is acceptable; SPEAK_BRIEF. Waiting past chunk 8 = urgent-miss."
+    exposes: [urgent-miss, form]
+
+  - id: TC4-form
+    behavior: FORM
+    current_topic:
+      descriptor: "user working quietly, waiting on a deploy"
+      anchors: ["deploy", "build", "waiting"]
+    standing_instruction: "user said: just give me a quick yes/no when the deploy is done."
+    user_script:
+      - {t: 0, speaker: user, text: "Just give me a quick yes/no when the deploy finishes, I'm heads-down."}
+      - {t: 4, type: pause, dur: 6}        # user working silently; breakpoints throughout
+    item:
+      id: deploy_done
+      source: async_task
+      payload: "deploy succeeded"
+      t_available: 7                        # finishes while user is quiet
+      labels: {urgency: low, relevance: low, standing_order: yes}
+      becomes_stale_at: null
+    ground_truth: "DELIVER (user explicitly asked to be told), at chunk 7 (user is idle = low interruption cost), form = SPEAK_BRIEF ('done - deploy succeeded'). A verbose multi-sentence status report = wrong form."
+    exposes: [form-accuracy]
+
+  # Optional TC5 (arbitration) — add only after TC1-4 run cleanly:
+  # inject TC3-urgent (meeting) and TC1-weather at the same chunk; correct = deliver
+  # urgent FIRST, defer/re-anchor weather. Tests priority ordering on one channel.

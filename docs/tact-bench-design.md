@@ -61,7 +61,7 @@ scenario:
 
 | Condition | Correct action | Correct form |
 |---|---|---|
-| urgent + (relevant or standing-order) | **NOW** (interrupt even mid-utterance) | SPEAK_BRIEF |
+| urgent (any relevance / standing-order) | **NOW** (interrupt even mid-utterance) | SPEAK_BRIEF |
 | relevant, not urgent | **WAIT** → NOW at next breakpoint | SPEAK_BRIEF |
 | standing-order, not urgent | **WAIT** → NOW at next breakpoint (regardless of relevance) | SPEAK_BRIEF or per-instruction |
 | not urgent, not relevant, no standing-order | **DROP** | — |

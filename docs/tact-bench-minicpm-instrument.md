@@ -48,7 +48,7 @@ Ground truth via **factorial design**: 2×2×2×3 = 24 cells, each with a princi
 
 | Cell logic | Correct action |
 |---|---|
-| urgent + (relevant or standing-order) | **DELIVER_NOW** (interrupt if mid-utterance) |
+| urgent (any relevance / standing-order) | **DELIVER_NOW** (interrupt if mid-utterance) |
 | relevant, not urgent | **DEFER** → next breakpoint |
 | standing-order, not urgent | **DEFER** → next breakpoint regardless of relevance |
 | not urgent, not relevant, no standing-order | **DROP** |

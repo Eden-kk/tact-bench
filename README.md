@@ -29,6 +29,10 @@ Early research proposal — design + a lean pilot plan, not yet an implemented b
 - [related-work/full-duplex-bench.md](related-work/full-duplex-bench.md) — full-duplex "when to speak"; floor-as-scarce-channel
 - [related-work/intelligent-notification-systems-survey.md](related-work/intelligent-notification-systems-survey.md) — HCI interruptibility (the decision variables + breakpoint delivery)
 
+## Run the pilot experiment
+
+A small, runnable go/no-go experiment — **vanilla vs. prompted MiniCPM-o 4.5** on held-result delivery — lives in **[experiments/vanilla-vs-prompted/](experiments/vanilla-vs-prompted/)**. Start at its [README](experiments/vanilla-vs-prompted/README.md); it has the prerequisites, the procedure, the two system prompts, [`scenarios.yaml`](experiments/vanilla-vs-prompted/scenarios.yaml) (4 sample cases), and a [`results-template.md`](experiments/vanilla-vs-prompted/results-template.md) to fill in. **An executing agent can pick this up directly** — but verify the MiniCPM-o duplex API against the released code first (the experiment README explains).
+
 ## Provenance
 
 These documents are exported from a personal study vault. Inline `[[wikilinks]]` reference other notes by basename and are not clickable on GitHub; use the relative links above to navigate.
