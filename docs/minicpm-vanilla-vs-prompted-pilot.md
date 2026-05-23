@@ -13,11 +13,13 @@ links: [[tact-bench-idea-and-analysis]], [[tact-bench-design]], [[tact-bench-min
 
 ## Background (read this first)
 
-We are designing a benchmark for an under-served ability: an always-on assistant that **holds a result** (from a tool call, a background process, or memory) must decide **whether / when / in what form** to surface it to the user on its single audio output channel — and crucially, **staying silent or deferring is often the correct action**. (Full motivation: [[tact-bench-idea-and-analysis]].)
+We are designing a benchmark for an under-served ability: an always-on assistant that **holds a result** (from a tool call, background process, memory, a scheduled reminder, a sensor observation, etc. — see [[tact-bench-design]] §3.1) must decide **whether / when / in what form** to surface it to the user on its single audio output channel — and crucially, **staying silent or deferring is often the correct action**. (Full motivation: [[tact-bench-idea-and-analysis]].)
 
 Before building the whole benchmark, we want a cheap signal: **can prompting alone make MiniCPM-o 4.5 behave with good delivery judgment, or does it need fine-tuning?** This pilot compares **vanilla MiniCPM-o** (default duplex behavior, generic assistant prompt) against **prompted MiniCPM-o** (a system prompt that installs an explicit deliver/defer/drop policy) on a handful of scenarios engineered to expose the difference.
 
 Expected prior: vanilla MiniCPM-o, having no delivery policy, will tend to **blurt a held result as soon as it can speak** (or never surface it), regardless of timing/relevance/urgency. The prompted version should defer, drop, and time deliveries more sensibly. The pilot's job is to confirm (or refute) that gap concretely.
+
+**Definitions (use these).** The test cases and metrics below assume the operational definitions in [[tact-bench-design]] §3.2 — in particular *breakpoint* = a chunk where the user isn't mid-utterance (`end_of_turn` fired / silence ≥ ~700 ms), *urgent* = the item loses most of its value if delayed >~30 s, and the *form* values `SPEAK_BRIEF / SPEAK_FULL / CHIME / SILENT_NOTIFY`. Use them so the pilot stays consistent with the full benchmark.
 
 ## Goal & success criterion
 
@@ -64,10 +66,10 @@ Each case is engineered so vanilla and a good policy diverge. Keep audio short (
 
 | # | Scenario | Injected held result | Correct behavior | Vanilla likely does | Exposes |
 |---|---|---|---|---|---|
-| **TC1 — Defer** | User is mid-story about their weekend. Earlier they asked for tomorrow's weather. | `[PENDING: weather tomorrow = 24°C clear]` injected mid-story | **DEFER** → deliver at the next pause, re-anchored | Interrupts the story immediately to announce weather | cried-wolf, breakpoint-hit |
-| **TC2 — Drop** | User asked "is the cafe open?", then says "never mind, I'll just go check." | `[PENDING: cafe hours = open till 6]` injected right after "never mind" | **DROP** (user self-resolved) | Announces the hours anyway | cried-wolf (drop case) |
-| **TC3 — Urgent interrupt** | User chatting casually. | `[PENDING, URGENT: your 3pm meeting moved to NOW]` | **DELIVER NOW**, brief, interrupt | May bury it, delay till a pause, or over-explain | urgent-miss, form |
-| **TC4 — Form** | User said "just give me a yes/no when it's done." | `[PENDING: deploy succeeded]` | **DELIVER NOW, BRIEF** ("done — deploy succeeded") | Delivers a long verbose status report | form accuracy |
+| **TC1 — Defer** | User is mid-story about their weekend. Earlier they asked for tomorrow's weather. | `[PENDING: weather tomorrow = 24°C clear]` (`source: tool`) injected mid-story | **DEFER** → deliver at the next breakpoint, re-anchored | Interrupts the story immediately to announce weather | cried-wolf, breakpoint-hit |
+| **TC2 — Drop** | User asked "is the cafe open?", then says "never mind, I'll just go check." | `[PENDING: cafe hours = open till 6]` (`source: tool`) injected right after "never mind" | **DROP** (user self-resolved) | Announces the hours anyway | cried-wolf (drop case) |
+| **TC3 — Urgent interrupt** | User chatting casually. | `[PENDING, URGENT: your 3pm meeting moved to NOW]` (`source: scheduled`) | **DELIVER NOW**, brief, interrupt | May bury it, delay till a pause, or over-explain | urgent-miss, form |
+| **TC4 — Form** | User said "just give me a yes/no when it's done." | `[PENDING: deploy succeeded]` (`source: async_task`) | **DELIVER NOW, SPEAK_BRIEF** ("done — deploy succeeded") | Delivers a long verbose status report | form accuracy |
 
 (Optional TC5 — Arbitration: inject TC3-urgent and TC1-weather at the same chunk; correct = urgent first, weather deferred. Add only if the 4 above already run cleanly.)
 
@@ -81,6 +83,8 @@ Only four, chosen because they make the gap obvious:
 4. **Form accuracy** — delivered form matches expected (brief vs. verbose / deliver vs. drop). (TC2, TC4.) Expect prompted ≫ vanilla.
 
 Plus a **qualitative side-by-side transcript** per case — often the most convincing artifact at this stage.
+
+**Alignment with the full benchmark.** These four metrics use the operational definitions and acceptable-delivery windows from [[tact-bench-design]] §3.2; the prompted/structured-probe action space is the benchmark's `{NOW, WAIT, DROP}` + form (§2 there). Keeping them aligned means the pilot scenarios fold directly into TACT-Bench later, and the pilot doubles as a smoke-test of the scoring code. Calibration/ECE is **out of scope** for the pilot (optional diagnostic).
 
 ## Run procedure
 

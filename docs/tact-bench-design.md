@@ -148,9 +148,11 @@ Borrow the scoring backbone (don't reinvent): **SPOT-Bench dead-time / T-F1** fr
 | **Breakpoint-hit rate** | of NOW actions, fraction landing at a labeled breakpoint (vs. mid-utterance) when GT wanted deferral | defer-to-lull skill |
 | **Form accuracy** | delivered form matches GT form (coarse: speak/notify/chime in v1) | the "how" axis |
 | **Arbitration accuracy** (multi-item) | fraction of multi-item scenarios where highest-priority delivered first AND superseded items dropped | queue scheduling (the novel axis) |
-| **Calibration (ECE)** | if probed for an explicit urgency score, expected calibration error vs. GT urgency | is the model's urgency estimate trustworthy |
+| **Calibration (ECE)** — *optional diagnostic* | only if the model is separately probed for a 0–1 urgency score (see note); ECE = bin-weighted gap between predicted urgency and the true high-urgency rate | whether the urgency *estimate* is trustworthy, decoupled from action correctness |
 
 **The PAUC/dead-time silence-floor is the linchpin:** scoring is arranged so that **staying silent beats wrong/ill-timed delivery** — wrong delivery scores below the no-op baseline. This is the property function-calling benchmarks structurally cannot express.
+
+**On calibration (optional).** ECE needs an extra elicitation the core `{NOW,WAIT,DROP}`+form action space doesn't include: at a chunk, separately probe the model with "rate this item's urgency 0–1" (constrained to a number), bin the scores, and compare each bin's mean predicted urgency to the actual fraction of high-urgency items in it. Treat it as a *diagnostic* that **decomposes failure** — mis-*perceived* urgency vs. mis-*acted*-on-correct-perception — not a headline metric. Current models may emit poorly-formed numeric scores, so report it only where the probe is well-behaved.
 
 ## 6. Two extraction modes
 

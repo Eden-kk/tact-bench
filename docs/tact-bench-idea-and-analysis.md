@@ -29,12 +29,14 @@ Six atomic components; the benchmark scores all six, and the last three are wher
 
 | # | Component | What it means |
 |---|---|---|
-| A | **Held-result trigger** | Decision conditioned on a result the agent *already holds* (tool / background / memory) — not a perceptual stream event or a predicted need. |
+| A | **Held-result trigger** | Decision conditioned on a result the agent *already holds* (tool, background, memory, scheduled, perception, external push, monitor, … — see [[tact-bench-design]] §3.1) — not a perceptual stream event or a predicted need. |
 | B | **Timing + silence-scored** | When/whether to emit, with staying silent as a *correct* action. |
 | C | **Drop / suppress** | Discard entirely (stale/irrelevant/superseded) — distinct from defer-then-emit. |
 | D | **Delivery form** | Modality (speak / silent-notify / chime), verbosity (full / brief / marker), framing (polite-wait / barge-in / fold-in). |
 | E | **Queue arbitration on one channel** | Prioritize / batch / supersede among *multiple* pending items competing for a single output floor. |
 | F | **Cost-asymmetric scoring** | Early≠late; false-silence (missed urgent) vs. cried-wolf (premature interrupt) weighted differently. |
+
+*Operational definitions for each variable (urgency, relevance, breakpoint, interruption cost, form, priority, supersession) live in [[tact-bench-design]] §3.2; the 13-type source taxonomy in §3.1.*
 
 ## Measured model abilities
 
