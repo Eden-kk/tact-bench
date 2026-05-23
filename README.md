@@ -24,6 +24,7 @@ Early research proposal — design + a lean pilot plan, not yet an implemented b
 4. **[docs/tact-bench-pilot-protocol.md](docs/tact-bench-pilot-protocol.md)** — a model-agnostic go/no-go protocol: the 3-arm policy ablation (vanilla / prompted-prose / monitor-stream) with representative test cases + metrics; MiniCPM-o is the worked example.
 5. **[docs/tact-bench-capability-and-gap.md](docs/tact-bench-capability-and-gap.md)** — the original working note: capability framing, the gap, and the gap-refinement after the benchmark sweep.
 6. **[docs/multi-stream-simulation-and-tact-bench.md](docs/multi-stream-simulation-and-tact-bench.md)** — links TACT-Bench to the multi-stream-LLM thread: the single-channel root cause, the "monitor stream" delivery mechanism, and the deliberation-decoupling intervention axis (the third pilot arm).
+7. **[docs/tact-bench-test-case-bank.md](docs/tact-bench-test-case-bank.md)** — ~22 model-agnostic test cases (text, with audio/video lift notes) spanning the factorial × 13 sources × 4 behaviors + arbitration + off-prior cells; the seed scenario suite.
 
 ### Related work (distilled source notes)
 - [related-work/spot-bench.md](related-work/spot-bench.md) — dead-time + Timeliness-F1 (the silence-is-correct scoring backbone)
