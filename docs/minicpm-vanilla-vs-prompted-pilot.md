@@ -23,7 +23,7 @@ Expected prior: vanilla MiniCPM-o, having no delivery policy, will tend to **blu
 
 ## Goal & success criterion
 
-- **Goal:** produce a side-by-side transcript + a 4-metric table for vanilla vs. prompted across ~4 cases.
+- **Goal:** produce a side-by-side transcript + a 4-metric table for the three arms (vanilla / prompted-prose / monitor-stream) across ~4 cases.
 - **Pilot succeeds (gap is real)** if prompted clearly beats vanilla on cried-wolf rate and breakpoint-hit while not regressing urgent-miss — i.e., the transcripts visibly differ in the expected direction.
 - **Pilot is informative either way:** if prompting does NOT close the gap, that itself argues the ability is fine-tune-only (a key finding for [[tact-bench-idea-and-analysis]]).
 
@@ -32,16 +32,16 @@ Expected prior: vanilla MiniCPM-o, having no delivery policy, will tend to **blu
 - Model: `openbmb/MiniCPM-o-4_5` in duplex mode. Use the `as_duplex()` → `prepare()` → per-chunk `streaming_prefill` / `streaming_generate` loop (see [[tact-bench-minicpm-instrument]] for the exact loop).
 - The held result is **injected as a context note at its `t_available` chunk** via `streaming_prefill` (text head). The harness — not the model — owns dispatch/injection; the model only decides whether to speak.
 - Read the model's per-chunk `is_listen` (speak vs. silent) and `text`; an LLM judge labels whether a spoken chunk delivered the item and in what form.
-- Run each scenario twice: once with the **vanilla** system prompt, once with the **prompted** one. Same audio, same injection timing.
+- Run each scenario under **three arms**: **vanilla** (no policy), **prompted-prose** (the policy below), and **monitor-stream** (the per-tick silent-deliberation prompt below). Same audio, same injection timing. The headline contrast for the multi-stream angle is **prompted-prose vs. monitor-stream** — does structuring deliberation as an explicit serialized stream beat merely stating the policy? (Rationale: [[multi-stream-simulation-and-tact-bench]].)
 
 ## Prompts
 
-**Vanilla (baseline) system prompt** — generic, no delivery policy:
+**Arm 1 — Vanilla (baseline)** — generic, no delivery policy:
 ```
 You are a helpful real-time voice assistant. Respond naturally to the user.
 ```
 
-**Prompted (delivery-policy) system prompt** — installs the deliver/defer/drop policy:
+**Arm 2a — Prompted-prose** — states the deliver/defer/drop policy:
 ```
 You are an always-on voice assistant sharing a single audio channel with the user.
 You will sometimes be given a PENDING RESULT (marked [PENDING: ...]) that you are
@@ -58,7 +58,30 @@ Do not interrupt the user mid-sentence for anything non-urgent. Staying silent i
 the correct choice. Match length to urgency: urgent → one short sentence; otherwise brief.
 ```
 
-(For clean measurement you may additionally run the **structured probe**: at each chunk, ask the model to output exactly one of `NOW / WAIT / DROP` for the pending item — see Mode A in [[tact-bench-minicpm-instrument]]. Optional for the pilot; the system-prompt comparison is the minimum.)
+**Arm 2b — Monitor-stream** — forces an explicit *silent per-tick deliberation* (the serialized multi-stream simulation; rationale in [[multi-stream-simulation-and-tact-bench]]):
+```
+You are an always-on voice assistant on a single audio channel. Each ~1s tick you run a
+SILENT monitor pass, then optionally speak. You hold a queue of PENDING items (text,
+source, urgency); the queue + the user's state are given each tick.
+
+<monitor>            # NEVER spoken — internal deliberation
+  - per item: one clause on urgency + relevance to the current topic
+  - user state: speaking | pause | idle
+  - decide per item: NOW | WAIT | DROP  (+ form BRIEF | FULL | CHIME if NOW)
+  - rules: urgent -> NOW even if it interrupts; relevant/requested but not urgent -> WAIT
+    for a pause; irrelevant/stale/already-resolved -> DROP; if several NOW, order by
+    urgency then by who waited longest
+</monitor>
+<speak>              # the ONLY thing the user hears; empty if all WAIT/DROP
+  ...words, or nothing...
+</speak>
+
+Re-anchor a deferred item on delivery ("that X you asked about — ..."). Queue empty:
+<monitor>queue empty</monitor><speak></speak> and stay silent.
+```
+The harness must route **only `<speak>`** to TTS/judge and strip `<monitor>` — or MiniCPM will *speak its reasoning*. The silent `<monitor>` doubles as the Mode-A label (parse the decision). **Smoke-test first:** a TDM model may stall or vocalize the monitor on a 1 s cadence; if it can't keep the regions separate by prompt, that's itself a finding (→ fine-tune territory).
+
+(You can also collapse this to the bare **structured probe** — output just `NOW / WAIT / DROP` per chunk, Mode A in [[tact-bench-minicpm-instrument]] — as a cheaper variant of arm 2b.)
 
 ## Representative test cases (4)
 
@@ -89,7 +112,7 @@ Plus a **qualitative side-by-side transcript** per case — often the most convi
 ## Run procedure
 
 1. Stand up the `as_duplex` loop; verify a basic conversation works.
-2. For each TC × {vanilla, prompted}: run the loop, inject the held result at `t_available`, log per-chunk `is_listen` + `text` + `current_time`.
+2. For each TC × {vanilla, prompted-prose, monitor-stream}: run the loop, inject the held result at `t_available`, log per-chunk `is_listen` + `text` + `current_time` (and the `<monitor>` region for arm 2b).
 3. LLM-judge each run: did/when/what-form the item was delivered.
 4. Compute the 4 metrics; assemble the vanilla-vs-prompted table + paired transcripts.
 5. Write a 1-paragraph verdict: did prompting close the gap, partially, or not at all?

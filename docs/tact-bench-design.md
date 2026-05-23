@@ -178,6 +178,25 @@ The **A-vs-B gap** is itself a reported result (does structured prompting elicit
 - Report **per-variable slices**, not just aggregates — a single number hides which decision variable fails.
 - Pre-register the cost matrix and ARS asymmetry weights so scoring isn't tuned post-hoc to flatter a model.
 
+## 9. Extension — the deliberation-decoupling intervention axis
+
+Beyond comparing *models*, TACT-Bench naturally measures a second variable: **how decoupled the model's deliberation is from its single output channel** (full rationale: [[multi-stream-simulation-and-tact-bench]]). Score each point on the same scenarios:
+
+| # | Intervention | Deliberation channel | Cost |
+|---|---|---|---|
+| 1 | **Vanilla** | none (reactive, one stream) | — |
+| 2a | **Prompted-prose** | implicit; policy stated, no forced per-tick reasoning | low |
+| 2b | **Monitor-stream prompt** | explicit *silent* per-tick deliberation, time-shared on the one channel | decode/latency per tick |
+| 3 | **Async harness arbitrator** | a separate loop/model arbitrates the queue out-of-band | infra; poor-man's parallel stream |
+| 4 | **Fine-tuned / true multi-stream** | a dedicated concurrent monitor stream | training; no off-the-shelf model |
+
+The headline contrast is **2a vs 2b**: does an explicit serialized "monitor stream" beat a stated policy? Two things to watch, both of which TACT-Bench is built to expose:
+
+- **The latency↔decision trade.** A per-tick monitor improves cried-wolf / breakpoint-hit but burns decode budget; if it pushes the model off real-time it *worsens* **urgent-miss**. The cost-asymmetric scoring (§5) surfaces this directly.
+- **Capacity is not relieved.** A concurrent deliberation stream improves *decisions under contention*; it does **not** give a second audible channel. So this axis moves the timing/arbitration metrics, not channel throughput — which is exactly why TACT-Bench (single-floor scheduling) remains the right instrument regardless of how much deliberation is decoupled.
+
+This axis is the bridge between TACT-Bench and the multi-stream-LLM thread; the pilot ([[minicpm-vanilla-vs-prompted-pilot]]) already runs points 1, 2a, 2b.
+
 ## How this maps to the multi-modal assistant project
 
 This spec is the measurement instrument for the output-gate/scheduler subsystem. The metrics double as **fine-tuning objectives**: cost-weighted accuracy, dead-time T-F1, urgency-conditioned ARS, and arbitration accuracy are exactly the rewards a fine-tune would target. The data-collection protocol (factorial synthetic + real-session injection) is also the **training-data schema** — so building the benchmark builds the fine-tune spec for free, on the audio + video + memory + knowing-when-to-speak throughline.

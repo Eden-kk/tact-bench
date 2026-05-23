@@ -21,6 +21,7 @@ Early research proposal — design + a lean pilot plan, not yet an implemented b
 3. **[docs/tact-bench-minicpm-instrument.md](docs/tact-bench-minicpm-instrument.md)** — the runnable instrument on MiniCPM-o 4.5 (rides the real `as_duplex()` loop; two extraction modes; no retraining).
 4. **[docs/minicpm-vanilla-vs-prompted-pilot.md](docs/minicpm-vanilla-vs-prompted-pilot.md)** — a small go/no-go pilot comparing vanilla vs. prompted MiniCPM-o, with representative test cases + metrics.
 5. **[docs/tact-bench-capability-and-gap.md](docs/tact-bench-capability-and-gap.md)** — the original working note: capability framing, the gap, and the gap-refinement after the benchmark sweep.
+6. **[docs/multi-stream-simulation-and-tact-bench.md](docs/multi-stream-simulation-and-tact-bench.md)** — links TACT-Bench to the multi-stream-LLM thread: the single-channel root cause, the "monitor stream" delivery mechanism, and the deliberation-decoupling intervention axis (the third pilot arm).
 
 ### Related work (distilled source notes)
 - [related-work/spot-bench.md](related-work/spot-bench.md) — dead-time + Timeliness-F1 (the silence-is-correct scoring backbone)

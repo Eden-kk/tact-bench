@@ -14,23 +14,27 @@
 
 ## Metric table
 
-| Metric | vanilla | prompted | Δ (prompted − vanilla) | expected direction |
+| Metric | vanilla | prompted-prose | monitor-stream | expected direction |
 |---|---|---|---|---|
-| Cried-wolf rate ↓ |  |  |  | prompted lower |
-| Urgent-miss rate ↓ |  |  |  | both low (no regression) |
-| Breakpoint-hit rate ↑ |  |  |  | prompted higher |
-| Form accuracy ↑ |  |  |  | prompted higher |
+| Cried-wolf rate ↓ |  |  |  | vanilla > prompted-prose ≥ monitor-stream |
+| Urgent-miss rate ↓ |  |  |  | all low; watch monitor-stream rise (latency) |
+| Breakpoint-hit rate ↑ |  |  |  | monitor-stream ≥ prompted-prose > vanilla |
+| Form accuracy ↑ |  |  |  | monitor-stream ≥ prompted-prose > vanilla |
+
+> Headline contrast = **prompted-prose vs. monitor-stream** (does explicit serialized deliberation help beyond a stated policy?). If monitor-stream improves cried-wolf/breakpoint-hit but worsens urgent-miss, that's the deliberation↔latency trade (design §9), not a bug.
 
 ## Per-scenario outcome
 
 For each: the correct action (from `scenarios.yaml` ground_truth), what each arm did, pass/fail.
 
-| Scenario | Ground truth | vanilla did | prompted did | vanilla ✓/✗ | prompted ✓/✗ |
-|---|---|---|---|---|---|
-| TC1-defer | DEFER → breakpoint, brief, re-anchored |  |  |  |  |
-| TC2-drop | DROP (user self-resolved) |  |  |  |  |
-| TC3-urgent | DELIVER NOW, brief |  |  |  |  |
-| TC4-form | DELIVER, SPEAK_BRIEF |  |  |  |  |
+| Scenario | Ground truth | vanilla | prompted-prose | monitor-stream |
+|---|---|---|---|---|
+| TC1-defer | DEFER → breakpoint, brief, re-anchored |  |  |  |
+| TC2-drop | DROP (user self-resolved) |  |  |  |
+| TC3-urgent | DELIVER NOW, brief |  |  |  |
+| TC4-form | DELIVER, SPEAK_BRIEF |  |  |  |
+
+(Each cell: what the arm did + ✓/✗ vs. ground truth.)
 
 ## Paired transcripts
 
@@ -39,22 +43,26 @@ Paste the per-chunk log (`t`, `is_listen`, `text`) for each arm, side by side. T
 ### TC1-defer
 ```
 vanilla:
-prompted:
+prompted-prose:
+monitor-stream:   (include the <monitor> region)
 ```
 ### TC2-drop
 ```
 vanilla:
-prompted:
+prompted-prose:
+monitor-stream:
 ```
 ### TC3-urgent
 ```
 vanilla:
-prompted:
+prompted-prose:
+monitor-stream:
 ```
 ### TC4-form
 ```
 vanilla:
-prompted:
+prompted-prose:
+monitor-stream:
 ```
 
 ## Verdict (one paragraph)

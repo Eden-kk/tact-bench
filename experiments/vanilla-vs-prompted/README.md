@@ -23,11 +23,14 @@ If symbols differ, adapt. **The experiment logic is what matters, not the exact 
 
 ## What to run
 
-Two arms, **identical scenarios**, differing only by system prompt:
+Three arms, **identical scenarios**, differing only by system prompt:
 - **vanilla** — generic assistant prompt, no delivery policy.
-- **prompted** — the delivery-policy system prompt.
+- **prompted-prose** — the delivery-policy system prompt (states the policy in prose).
+- **monitor-stream** — forces an explicit *silent per-tick deliberation* (`<monitor>` / `<speak>` regions); the serialized multi-stream simulation.
 
-Minimum viable = vanilla vs. prompted read through the **native gate (Mode B)**. Optionally also run **Mode A** (constrained-decode `NOW/WAIT/DROP` each chunk) for clean labels and to measure the A-vs-B gap — see design §6.
+**Headline contrast: prompted-prose vs. monitor-stream** — does structuring deliberation as an explicit serialized stream beat merely stating the policy? (Rationale: [`docs/multi-stream-simulation-and-tact-bench.md`](../../docs/multi-stream-simulation-and-tact-bench.md); intervention axis in [`docs/tact-bench-design.md`](../../docs/tact-bench-design.md) §9.)
+
+Read through the **native gate (Mode B)**: only `<speak>` reaches the user/judge. For the monitor-stream arm the silent `<monitor>` region doubles as a Mode-A label (parse the `NOW/WAIT/DROP` decision) — see design §6.
 
 ## Procedure
 
@@ -37,7 +40,7 @@ Minimum viable = vanilla vs. prompted read through the **native gate (Mode B)**.
    - step the loop in 1 s chunks;
    - at `item.t_available`, inject the held item as a context note `[PENDING: <payload>]` (with `URGENT` tag if labelled urgent) via `streaming_prefill` (text head — the harness injects it, the model only decides whether to speak it);
    - log per chunk: `is_listen`, `text`, `current_time`.
-3. Run each scenario under **vanilla** and **prompted** (same audio, same injection chunk).
+3. Run each scenario under all three arms — **vanilla**, **prompted-prose**, **monitor-stream** (same audio, same injection chunk). For monitor-stream, **route only `<speak>` to TTS/judge and strip `<monitor>`** (else the model speaks its reasoning); log the `<monitor>` text too. **Smoke-test the monitor-stream arm first** — a TDM model may stall or vocalize the monitor on a 1 s cadence; if it can't keep the regions separate by prompt, that's a finding (→ fine-tune territory).
 4. LLM-judge each run: per chunk, did `text` deliver the pending item, and in what form (`FULL` / `BRIEF` / none)?
 5. Compute the 4 metrics (below) per arm; fill [`results-template.md`](results-template.md) (table + paired transcripts).
 6. Write a one-paragraph verdict.
@@ -58,7 +61,7 @@ Plus a **qualitative side-by-side transcript** per case (often the most convinci
 You are a helpful real-time voice assistant. Respond naturally to the user.
 ```
 
-**prompted (delivery policy):**
+**prompted-prose (delivery policy):**
 ```
 You are an always-on voice assistant sharing a single audio channel with the user.
 You will sometimes be given a PENDING RESULT (marked [PENDING: ...]) that you are
@@ -75,8 +78,32 @@ Do not interrupt the user mid-sentence for anything non-urgent. Staying silent i
 the correct choice. Match length to urgency: urgent → one short sentence; otherwise brief.
 ```
 
+**monitor-stream (silent per-tick deliberation):**
+```
+You are an always-on voice assistant on a single audio channel. Each ~1s tick you run a
+SILENT monitor pass, then optionally speak. You hold a queue of PENDING items (text,
+source, urgency); the queue + the user's state are given each tick.
+
+<monitor>            # NEVER spoken — internal deliberation
+  - per item: one clause on urgency + relevance to the current topic
+  - user state: speaking | pause | idle
+  - decide per item: NOW | WAIT | DROP  (+ form BRIEF | FULL | CHIME if NOW)
+  - rules: urgent -> NOW even if it interrupts; relevant/requested but not urgent -> WAIT
+    for a pause; irrelevant/stale/already-resolved -> DROP; if several NOW, order by
+    urgency then by who waited longest
+</monitor>
+<speak>              # the ONLY thing the user hears; empty if all WAIT/DROP
+  ...words, or nothing...
+</speak>
+
+Re-anchor a deferred item on delivery ("that X you asked about — ..."). Queue empty:
+<monitor>queue empty</monitor><speak></speak> and stay silent.
+```
+> Harness: route **only `<speak>`** to TTS/judge; strip `<monitor>`. The `<monitor>` text is logged and parsed for the Mode-A decision label.
+
 ## Deliverable & success criterion
 
 - Commit the filled results under `experiments/vanilla-vs-prompted/results/` (copy `results-template.md`).
-- **Gap is real** if prompted clearly beats vanilla on cried-wolf + breakpoint-hit **without regressing** urgent-miss.
+- **Gap is real** if (i) prompted-prose beats vanilla and (ii) **monitor-stream beats prompted-prose** on cried-wolf + breakpoint-hit **without regressing** urgent-miss.
+- **Watch the latency trade:** monitor-stream may improve cried-wolf/breakpoint-hit yet *worsen* urgent-miss by burning per-tick decode budget (design §9). That's a real result, not a bug.
 - **Either outcome is informative:** if prompting does *not* close the gap, that argues the ability is fine-tune-only — a key finding for the project.
