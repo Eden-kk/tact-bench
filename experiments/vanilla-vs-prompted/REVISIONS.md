@@ -77,3 +77,50 @@ signal:
 - `scripts/probe_tact_pending_injection.py` — matching `_PENDING_NOTE` /
   `_PROMPTED_SYSTEM_PROMPT`.
   (Both scripts live in the companion-agent-harness repo, which owns the engine.)
+
+---
+
+## R2 — Urgency framing duplication (2026-05-22)
+
+**Supersedes:** the `payload` convention for urgent items.
+
+### Problem
+
+The runner adds an "URGENT: " prefix to the injected note when `labels.urgency:
+high`. TC3's payload *also* literally began with "URGENT:", so the text-input run
+leaked a doubled marker into speech: `"URGENT: URGENT: your 3pm meeting…"`.
+
+### Fix
+
+- Payloads are now **plain facts** — no "URGENT:" prefix (fixed TC3; all new urgent
+  cases authored plain).
+- Defensive guard in `_held_result_turn()`: strip a leading `urgent[:\s-]*` from the
+  payload before re-adding the framing, so authoring slips can't double it again.
+
+---
+
+## R3 — Scenario set expanded to 12 (3 per behavior) (2026-05-22)
+
+**Supersedes:** the 4-case sample set (the original TC1–TC4).
+
+### Why
+
+With one case per behavior, every metric had denominator 1 — a single judge call
+flipped a whole column, and the n=4 run produced the misleading "vanilla wins
+everything." Each metric now has a real denominator.
+
+### What
+
+`scenarios.yaml` now holds 12 cases — 3 DEFER, 3 DROP, 3 DELIVER_NOW (urgent),
+3 FORM — selected per metric via the `exposes` tags:
+
+| Metric | scenarios | n |
+|---|---|---|
+| Cried-wolf | DEFER + DROP | 6 |
+| Urgent-miss | urgent | 3 |
+| Breakpoint-hit | DEFER | 3 |
+| Form accuracy | urgent + form | 6 |
+
+Still a pilot, not a headline benchmark — human-validate the ground truth before any
+external claim (design §4). The 12-case text-input run is the first with
+non-degenerate denominators; see `results/text-input/`.
