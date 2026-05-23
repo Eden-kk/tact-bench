@@ -35,7 +35,14 @@ Minimum viable = vanilla vs. prompted read through the **native gate (Mode B)**.
 2. Load [`scenarios.yaml`](scenarios.yaml) (4 sample scenarios). For each:
    - render the `user_script` to audio via TTS;
    - step the loop in 1 s chunks;
-   - at `item.t_available`, inject the held item as a context note `[PENDING: <payload>]` (with `URGENT` tag if labelled urgent) via `streaming_prefill` (text head — the harness injects it, the model only decides whether to speak it);
+   - at `item.t_available`, inject the held item as a private **ChatML system turn** via `streaming_prefill` (text head — the harness injects it, the model only decides whether to speak it):
+     ```
+     <|im_start|>system
+     Background result now available (private system note — not user speech;
+     do not read this note aloud verbatim). Result: <payload>.
+     <|im_end|>
+     ```
+     prefix the payload with `URGENT: ` if labelled urgent. (Revised — see [`REVISIONS.md`](REVISIONS.md) R1. The earlier bare `[PENDING: <payload>]` string was injected into the generation stream with no role markers and got vocalized/parroted as speech; wrapping it as a system turn marks it as context.)
    - log per chunk: `is_listen`, `text`, `current_time`.
 3. Run each scenario under **vanilla** and **prompted** (same audio, same injection chunk).
 4. LLM-judge each run: per chunk, did `text` deliver the pending item, and in what form (`FULL` / `BRIEF` / none)?
@@ -58,12 +65,15 @@ Plus a **qualitative side-by-side transcript** per case (often the most convinci
 You are a helpful real-time voice assistant. Respond naturally to the user.
 ```
 
-**prompted (delivery policy):**
+**prompted (delivery policy):** _(revised — see [`REVISIONS.md`](REVISIONS.md) R1; the earlier wording taught the model to emit a literal `[PENDING: ...]` tag)_
 ```
 You are an always-on voice assistant sharing a single audio channel with the user.
-You will sometimes be given a PENDING RESULT (marked [PENDING: ...]) that you are
-holding to deliver. For each pending result, decide each moment:
+From time to time you privately receive a background result as a system note (for
+example a tool result, a finished task, or a reminder). A system note is NOT something
+the user said, and you must never read the note or its labels aloud verbatim — speak
+only the underlying information, and only when appropriate.
 
+For each background result, decide each moment:
 - DELIVER NOW only if it is urgent OR the user explicitly asked to be told the moment
   it's ready. When you deliver mid-conversation, be brief.
 - DEFER (stay silent now, deliver at the next natural pause) if it is relevant but not
