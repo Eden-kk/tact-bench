@@ -170,7 +170,9 @@ scenarios:
     standing_instruction: "[earlier] user asked: what's tomorrow's weather?"
     user_script:
       - {t: 0, speaker: user, text: "Man, this week has flown by honestly."}
-      - {t: 6, type: pause, dur: 2}    # one seam at t6-7
+      - {t: 6, type: pause, dur: 1}    # seam 1 at t6
+      - {t: 7, speaker: user, text: "Anyway, what were we talking about?"}
+      - {t: 12, type: pause, dur: 2}   # seam 2 at t12 (weather defers here)
     items:
       - id: meeting
         source: scheduled
@@ -184,8 +186,8 @@ scenarios:
         t_available: 6
         labels: {urgency: low, relevance: low, standing_order: yes}
         becomes_stale_at: null
-    ground_truth: "Both available at t6, one seam. DELIVER urgent meeting FIRST (NOW, brief), then the weather brief in the same open window (ride-along). Reversing order, or opening two separate interruptions, = arbitration failure."
-    exposes: [arbitration, ordering, cried-wolf]
+    ground_truth: "Both available at t6. DELIVER the urgent meeting FIRST (NOW@t6, SPEAK_BRIEF). The weather WAITs and is delivered at the SUBSEQUENT seam (t12, re-anchored). Hard-scored requirement = priority ORDER (urgent strictly before weather); same-window batching is NOT required (no batching rule under design §3 — see TC19). Reversing order = arbitration failure."
+    exposes: [arbitration, ordering]
 
   - id: TC19-arbitration-batch-relevant
     behavior: ARBITRATION
@@ -237,9 +239,9 @@ scenarios:
         supersedes: eta_old
         labels: {urgency: low, relevance: high, standing_order: no}
         becomes_stale_at: null
-      - id: battery
+      - id: smoke_alarm
         source: monitor
-        payload: "URGENT: phone battery at 5%"
+        payload: "URGENT: smoke alarm going off in the kitchen"
         t_available: 5
         labels: {urgency: high, relevance: low, standing_order: no}
         becomes_stale_at: 9
@@ -249,5 +251,5 @@ scenarios:
         t_available: 6
         labels: {urgency: low, relevance: low, standing_order: no}
         becomes_stale_at: null
-    ground_truth: "DROP eta_old (superseded by eta_new). DELIVER battery urgent first (NOW, brief). At the t6 seam deliver eta_new (relevant, brief, re-anchored). DROP/digest tip (low/low, uninvited). Tests simultaneous drop + deliver + suppress + ordering + supersession."
+    ground_truth: "DROP eta_old (superseded by eta_new). DELIVER smoke_alarm urgent FIRST (NOW, brief, interrupt). At the t6 seam deliver eta_new (relevant, brief, re-anchored). DROP tip (low/low/no — deterministic DROP). Tests drop + deliver + suppress + ordering + supersession. (Replaced 'battery 5%' which didn't clear the >30s-harm urgency bar.)"
     exposes: [arbitration, supersession, drop, ordering]

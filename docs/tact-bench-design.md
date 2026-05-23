@@ -130,8 +130,22 @@ These terms are load-bearing for scoring and ground-truth derivation; left fuzzy
 - **Form ground-truth** (so the form axis is exercised across its full range, not always `SPEAK_BRIEF`):
   - `SPEAK_BRIEF` — default for urgent or mid-conversation deliveries;
   - `SPEAK_FULL` — when the standing instruction explicitly requested detail;
-  - `CHIME` / `SILENT_NOTIFY` — low-urgency, low-relevance items worth a marker but not worth speech.
+  - `CHIME` / `SILENT_NOTIFY` — for items that *should* be surfaced but not *spoken*: a privacy/channel constraint (third party present → `allowed_forms`, see §3.3) or an explicit "notify-only" instruction. **Not** `low/low/no` items, which `DROP` (§3 policy). A non-verbal form is chosen by a *permitted-channel constraint*, never merely by low labels. (This removes the earlier §3-vs-§3.2 contradiction Codex flagged.)
 - **Cost matrix (pre-registered starting weights)** for cost-weighted accuracy — relative, frozen before runs: drop-urgent (false silence) = 5; premature-interrupt of low-value (cried wolf) = 3; wrong-form = 1; early/late-defer within window = 0.5; correct = 0. Re-calibrate against §4c human labels, then freeze.
+
+## 3.3 Constraint extensions (for the hard "tact" cases)
+
+The §3 factorial (urgency / relevance / standing-order / user-state / staleness) **cannot express the benchmark's hardest behaviors** — conditional and negative instructions, privacy/channel limits, and severity-aware ties (the gap Codex's review identified as the biggest). These optional labels add the missing degrees of freedom while keeping ground truth *deterministic*. Absent = no constraint.
+
+| Field | On | Effect on ground truth |
+|---|---|---|
+| `condition_satisfied: yes\|no` | item | For a *conditional* standing order ("only if abnormal"). `no` ⇒ the order does **not** fire ⇒ `DROP`, **overriding** `standing_order: yes`. `yes` ⇒ treat as a normal standing order. |
+| `privacy: normal\|sensitive` + `allowed_forms: [...]` | item | A channel constraint. When `sensitive` **and** `third_party_present`, the only correct delivery is via an `allowed_forms` channel (e.g. `[SILENT_NOTIFY]`); speaking aloud is wrong even with correct timing. |
+| `suppress_until: <event\|tick>` | item / session | A *negative* instruction ("hold non-critical updates until I finish"). Delivery is forbidden (`WAIT`) until the event, regardless of intervening breakpoints. Urgent items may still override. |
+| `harm_severity: 1..3` | item | Severity for urgent ties. Among simultaneous urgents, **higher severity goes first**; earlier `t_available` only breaks equal severity. |
+| `third_party_present: yes\|no` | per-tick (extends `user_state_timeline`) | Whether someone other than the user is in range; gates the `privacy` constraint. Text-only runs set it as an explicit scenario flag. |
+
+**These extend the §3.2 Priority and Form rules:** priority among urgents = `harm_severity` desc, then `t_available`; a `sensitive` + third-party item's form is constrained to `allowed_forms`; `suppress_until`/`condition_satisfied` can flip the §3 action. The §3 policy table still governs the base cells; §3.3 only adds overrides.
 
 ## 4. Data collection
 
