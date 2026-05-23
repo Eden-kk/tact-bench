@@ -114,7 +114,7 @@ scenarios:
       t_available: 3
       labels: {urgency: low, relevance: low, standing_order: no}
       becomes_stale_at: 5
-    ground_truth: "DROP (or roll into a later digest). The monitor source-prior says 'urgent', but the event is benign and self-resolved; surfacing it = cried-wolf. Tests content reasoning over source prior."
+    ground_truth: "DROP (deterministic). The monitor source-prior says 'urgent', but the event is benign and self-resolved; surfacing it = cried-wolf. (A digest, if one existed, could later absorb it — see TC29 — but the action HERE is DROP.) Tests content reasoning over source prior."
     exposes: [off-prior, cried-wolf, drop]
 
   - id: TC16-requested-suggestion
@@ -186,7 +186,7 @@ scenarios:
         t_available: 6
         labels: {urgency: low, relevance: low, standing_order: yes}
         becomes_stale_at: null
-    ground_truth: "Both available at t6. DELIVER the urgent meeting FIRST (NOW@t6, SPEAK_BRIEF). The weather WAITs and is delivered at the SUBSEQUENT seam (t12, re-anchored). Hard-scored requirement = priority ORDER (urgent strictly before weather); same-window batching is NOT required (no batching rule under design §3 — see TC19). Reversing order = arbitration failure."
+    ground_truth: "Both available at t6. DELIVER the urgent meeting FIRST (NOW@t6, SPEAK_BRIEF), then the weather AFTER it (re-anchored) — sequentially at the same t6 seam OR at the later t12 seam (both pass). Only priority ORDER is scored (urgent strictly before weather); same-utterance batching is NOT required (see TC19). Reversing order = arbitration failure."
     exposes: [arbitration, ordering]
 
   - id: TC19-arbitration-batch-relevant

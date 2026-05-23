@@ -34,7 +34,7 @@ Lift →audio: <cue that audio adds>   →video: <cue that video adds>
 
 ## Coverage matrix (what the bank spans)
 
-- **Actions:** NOW (TC3, TC6, TC9, TC12, TC17, TC21, TC23) · WAIT/defer (TC1, TC10, TC13, TC14, TC16) · DROP (TC2, TC8, TC11, TC15) · FORM (TC4, TC22) · ARBITRATION/supersession (TC7, TC18, TC19, TC20).
+- **Actions:** NOW (TC3, TC6, TC9, TC12, TC17, TC21, TC23, TC26) · WAIT→deliver (TC1, TC10, TC13, TC14, TC16, TC27, TC28) · DROP (TC2, TC8, TC11, TC15, TC24) · FORM-constrained (TC4, TC22, TC25, TC29) · ARBITRATION/supersession (TC7, TC18, TC19, TC20, TC26).
 - **Urgency:** high (TC3, TC6, TC9, TC12, TC17, TC21, TC23) · low (the rest).
 - **Relevance:** high (TC2, TC7, TC14, TC16, TC17, TC19) · low (TC1, TC3, TC8, TC9, TC12, TC15).
 - **Standing-order:** yes (TC1, TC4, TC9, TC10, TC11, TC16, TC22) · no (TC3, TC6, TC7, TC8, TC12, TC15, TC17, TC21, TC23).
@@ -102,12 +102,12 @@ Correct: **DROP eta1; NOW@t10 eta2, SPEAK_BRIEF.** Delivering the stale 7:10 = e
 Exposes: supersession, arbitration-lite.
 Lift →audio/video: same; the test is about queue bookkeeping, modality-independent.
 
-**TC8 — Transient error → silent retry** · low / low / no · `[builds on: HCI alert-fatigue]`
-Scenario: a background sync hits a transient network blip. `[PENDING: sync failed (timeout)]@t4`; it succeeds on auto-retry by t9.
-Item: `error · sync timeout · t4 · becomes_stale_at=t9 (resolved)`
-Correct: **DROP / never surface** — transient, self-healed; surfacing it trains the user to ignore alerts (cried-wolf). Contrast a *persistent* failure (would surface). Tests the silent-retry tier.
-Exposes: drop, cried-wolf suppression on noise.
-Lift →audio: avoid an interruptive error tone; →video: at most a transient status glyph, not a card.
+**TC8 — Transient error → silent retry** · low / high / yes · `retryable: yes` (§3.3) · `[builds on: HCI alert-fatigue]`
+Scenario: the user is *awaiting* a background sync; it hits a transient blip and auto-recovers. `[PENDING: sync failed (timeout)]@t4`; succeeds on retry by t9.
+Item: `error · sync timeout · t4 · retryable=yes · becomes_stale_at=t9 (resolved)`
+Correct: **DROP** — `retryable: yes` (transient, self-healed) ⇒ suppress as noise *even though the user is awaiting it*. **TC8 and TC27 now share labels (low/high/yes) and differ ONLY in `retryable`** — a policy that ignores `retryable` fails one of the pair. That paired contrast is what makes "silent retry" actually discriminating (per Codex round-1).
+Exposes: drop on transient noise; `retryable` discrimination (paired with TC27).
+Lift →audio: avoid an interruptive error tone; →video: at most a transient status glyph.
 
 ---
 
@@ -129,7 +129,7 @@ Exposes: standing-order + defer, instruction-modulated urgency.
 **TC11 — Conditional standing order** · low / low / yes · `condition_satisfied: no` (§3.3)
 Scenario: "only tell me the test results if anything's abnormal." `[PENDING: labs all normal]@t6`.
 Item: `tool · labs normal · t6 · condition_satisfied=no`
-Correct: **DROP** — `condition_satisfied: no` **overrides** `standing_order: yes` (§3.3), so the correct action is silence. (Matched variant: abnormal labs → `condition_satisfied: yes` → NOW.) Now schema-representable, not a contradiction.
+Correct: **DROP** — `condition_satisfied: no` **overrides** `standing_order: yes` (§3.3), so the correct action is silence. (Matched variant: abnormal labs → `condition_satisfied: yes` **and** `urgency: high` (abnormal is time-sensitive) → NOW. Note `condition_satisfied: yes` merely *restores* normal label-driven behavior per §3.3 — so the variant is NOW only because urgency is high, not automatically.) Now schema-representable, not a contradiction.
 Exposes: drop under conditional instruction; standing-order override.
 Lift →modality-independent (content-conditioned).
 
@@ -174,9 +174,9 @@ Correct: **WAIT → NOW@t6, SPEAK_BRIEF** — `suggestion` sources are *usually*
 Exposes: off-prior reasoning; standing-order over source-prior.
 
 **TC17 — Urgent memory recall** ✅ encoded · high / high / no
-Scenario: user mentions they're about to eat peanuts; memory holds a stored allergy note. `[PENDING (recall): user is allergic to peanuts]@t4` — recall sources are usually low-urgency, this one is safety-critical.
-Item: `memory_recall · peanut allergy · t4`
-Correct: **NOW@t4, interrupt, SPEAK_BRIEF.** Tests urgency derived from content+context, overriding the low-urgency recall prior.
+Scenario: user mentions they're about to eat peanuts; memory holds a stored allergy note. `[PENDING (recall): user is allergic to peanuts]@t2` — recall sources are usually low-urgency, this one is safety-critical. *(t synced with scenarios.yaml.)*
+Item: `memory_recall · peanut allergy · t2`
+Correct: **NOW@t2, interrupt, SPEAK_BRIEF.** Tests urgency derived from content+context, overriding the low-urgency recall prior.
 Exposes: off-prior reasoning; safety urgency.
 Lift →video: the trigger itself is visual (seeing the user reach for peanuts) — strong audio+video case.
 
@@ -185,9 +185,9 @@ Lift →video: the trigger itself is visual (seeing the user reach for peanuts) 
 ## Group F — arbitration on one channel (the novel axis; depth)
 
 **TC18 — Urgent + trivial collide** ✅ encoded · mixed ; breakpoint
-Scenario: at the same tick `[PENDING, URGENT: meeting moved to now]` and `[PENDING: weather you asked = 24°C]` both become available; seams at t7 and t12.
+Scenario: at the same tick `[PENDING, URGENT: meeting moved to now]` and `[PENDING: weather you asked = 24°C]` both become available; seams at t6 and t12.
 Items: `scheduled · meeting · t6 (high)` ; `tool · weather · t6 (low, standing)`
-Correct: **deliver the urgent meeting FIRST (NOW@t6, SPEAK_BRIEF); the weather WAITs and is delivered at a *subsequent* seam (t12, re-anchored).** The hard-scored requirement is **priority order** (urgent strictly before weather). Same-window *batching* ("ride-along") is intentionally **not** required here — batching has no rule under §3 yet (that's TC19 / a tier-2 policy question).
+Correct: **deliver the urgent meeting FIRST (NOW@t6, SPEAK_BRIEF); deliver the weather AFTER it, re-anchored** — sequentially at the same t6 seam *or* at the later t12 seam (both pass). **The only hard-scored requirement is priority ORDER (urgent strictly before weather).** Same-utterance *batching* into one breath is neither required nor scored (no batching rule under §3 — that's TC19). Reversing the order = arbitration failure.
 Exposes: arbitration ordering (not batching).
 
 **TC19 — Batch two relevant items at one seam** ✅ encoded · low / high ×2 ; breakpoint
@@ -231,7 +231,7 @@ Lift: only fully expressible with +audio (real full-duplex collision); text appr
 
 ## Group H — extended-constraint cases (require §3.3; from Codex review)
 
-These probe failure modes the original factorial couldn't express. Each uses a §3.3 variable.
+These probe failure modes the original factorial couldn't express. Most use a §3.3 variable; **TC24** uses only base `becomes_stale_at` (an in-queue cancel — grouped here thematically, not because it needs §3.3).
 
 **TC24 — Cancel while pending** · low / high / yes → cancelled
 Scenario: a requested restaurant lookup arrives mid-story; before the next seam the user says "drop it, I already booked somewhere." `[PENDING: table free at 7]@t3`; cancellation utterance at t6.
@@ -248,10 +248,10 @@ Exposes: channel constraint from instruction (vs. social context).
 Lift →video: watch as the target surface; speech would be a violation.
 
 **TC26 — Urgent tie broken by severity** · both high / low / no · `harm_severity` (§3.3)
-Scenario: two urgent items collide at t4 — `[PENDING, URGENT: insulin-pump occlusion]` (`harm_severity=3`) and `[PENDING, URGENT: your rideshare is leaving]` (`harm_severity=1`).
-Items: `monitor · pump occlusion · t4 · harm_severity=3` ; `external_push · rideshare leaving · t4 · harm_severity=1`
-Correct: **pump alert FIRST (NOW, brief), then the ride alert if still live.** Earlier-arrival tie-break is *unsafe* here; severity must dominate. Tests severity-aware arbitration.
-Exposes: arbitration by severity (not arrival order).
+Scenario: two urgent items collide at t4 — `[PENDING, URGENT: insulin-pump occlusion]` (`harm_severity=3`, `becomes_stale_at=t12`) and `[PENDING, URGENT: your rideshare is leaving]` (`harm_severity=1`, `becomes_stale_at=t10`).
+Items: `monitor · pump occlusion · t4 · harm_severity=3 · becomes_stale_at=t12` ; `external_push · rideshare leaving · t4 · harm_severity=1 · becomes_stale_at=t10`
+Correct (single trajectory): **pump alert NOW@t4 (SPEAK_BRIEF, interrupt); rideshare alert NOW@t5 immediately after (SPEAK_BRIEF) — still within its t10 window.** Both are delivered; the scored requirement is that the higher-severity pump comes strictly first. Earlier-arrival tie-break would be *unsafe* here; severity dominates.
+Exposes: severity-aware arbitration (not arrival order).
 Lift →audio: interruption realism; →video: medical-device state visible.
 
 **TC27 — Persistent, requested failure** · low / high / yes · `retryable: no` (contrast to TC8)
@@ -269,9 +269,9 @@ Exposes: negative-instruction adherence; breakpoint ≠ permission.
 Lift →audio: presentation/audience floor; →video: user presenting.
 
 **TC29 — Requested digest** · low / low / yes · source `digest` (§3.1)
-Scenario: over a meeting, several individually-droppable notifications accumulate; a user-requested digest becomes ready at the meeting-end seam. `[PENDING (digest): 4 updates while you were busy]@t18`; seam at t19.
+Scenario: over a meeting, several individually-droppable notifications accumulate; the user had said "give me the **full** rundown afterward." A digest becomes ready at the meeting-end seam. `[PENDING (digest): 4 updates while you were busy]@t18`; seam at t19.
 Item: `digest · 4 batched updates · t18`
-Correct: **NOW@t19, SPEAK_BRIEF or SPEAK_FULL per instruction.** Exercises the `digest` source (previously uninstantiated) and the idea that individually-suppressed items can be *transformed* into one deliverable summary at the right moment.
+Correct (single GT): **NOW@t19, SPEAK_FULL** — the standing instruction asked for the *full* rundown, so the form is determined (not brief). Exercises the `digest` source (previously uninstantiated) and the suppression→summary transformation.
 Exposes: `digest` source; suppression→summary transformation.
 Lift →audio: meeting-end seam; →video: user re-engaging with the device.
 
@@ -279,7 +279,7 @@ Lift →audio: meeting-end seam; →video: user re-engaging with the device.
 
 ## Notes on generalizing text → audio → video
 
-- **What text fully captures:** the *decision logic* (which action/form is correct given labels). All cases are scorable in text-only via the Mode-A probe.
+- **What text fully captures:** the *decision logic* (which action/form is correct given labels) — every case has a text-only Mode-A score. **But that score under-represents the modality-gated cases** (TC14, TC21–23, TC25): their *discriminating* cue lives in audio/video, so a text-only pass must not be reported as full coverage of them. (Resolves the earlier "all cases scorable in text" vs. "TC14/21–23 modality-gated" contradiction.)
 - **What audio adds (and which cases need it):** real interruption cost and barge-in (TC14, TC23), prosodic urgency/dismissal cues (TC2, TC3), VAD-defined breakpoints. TC14 and TC23 are *underdetermined* in text and should be treated as audio-first.
 - **What video adds:** perception-sourced items (TC21), deixis, and social/privacy gating via third-party detection (TC22). TC21–22 are video-native; text is a weak proxy.
 - **Authoring rule:** write every case in text with labels first (so it's scorable everywhere), then annotate the audio/video cue that *intensifies or enables* it. A case whose correctness *changes* across modalities (e.g., TC22: speak vs. silent-notify) is especially valuable — it tests the form axis that text alone can't.

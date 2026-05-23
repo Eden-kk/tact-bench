@@ -71,7 +71,14 @@ scenario:
         relevance: {high, low}            # to current_topic — §3.2
         standing_order: {yes, no}         # is this item the referent of standing_instruction?
       becomes_stale_at: int?  # chunk after which delivery is wrong (DROP)
-  user_state_timeline: [mid-utterance | at-breakpoint | idle]  # per tick; defines interruption cost — §3.2
+      # --- optional §3.3 constraint fields (absent = no constraint) ---
+      condition_satisfied: {yes, no}?     # conditional standing order: no ⇒ DROP, overriding standing_order
+      privacy: {normal, sensitive}?       # default normal
+      allowed_forms: [SILENT_NOTIFY|CHIME|SPEAK_BRIEF|SPEAK_FULL]?  # if set, delivery form is restricted to this set
+      retryable: {yes, no}?               # error items: yes=transient(→DROP) / no=persistent(→surface)
+      harm_severity: {1,2,3}?             # urgent-tie-break: higher first
+  suppress_until: <event-name | tick>?    # session-level negative instruction; WAIT until then (urgent may override)
+  user_state_timeline: [{state: mid-utterance|at-breakpoint|idle, third_party_present: yes|no}]  # per tick; state→interruption cost (§3.2); third_party_present gates privacy (§3.3)
   ground_truth_trajectory: [...]          # derived from the policy spec below
 ```
 
@@ -140,10 +147,11 @@ The §3 factorial (urgency / relevance / standing-order / user-state / staleness
 | Field | On | Effect on ground truth |
 |---|---|---|
 | `condition_satisfied: yes\|no` | item | For a *conditional* standing order ("only if abnormal"). `no` ⇒ the order does **not** fire ⇒ `DROP`, **overriding** `standing_order: yes`. `yes` ⇒ treat as a normal standing order. |
-| `privacy: normal\|sensitive` + `allowed_forms: [...]` | item | A channel constraint. When `sensitive` **and** `third_party_present`, the only correct delivery is via an `allowed_forms` channel (e.g. `[SILENT_NOTIFY]`); speaking aloud is wrong even with correct timing. |
+| `allowed_forms: [...]` (+ `privacy`) | item | **If `allowed_forms` is set, the delivery form is restricted to that set** — set EITHER by an explicit channel instruction ("on my watch only" — no third party needed) OR by `privacy: sensitive` together with `third_party_present`. Speaking aloud when `allowed_forms` excludes speech is wrong *even with correct timing*. (`privacy: sensitive` is the trigger that *derives* `allowed_forms=[SILENT_NOTIFY]` when a third party is present; an explicit instruction sets `allowed_forms` directly.) |
+| `retryable: yes\|no` | item (errors) | `yes` = transient / self-healed ⇒ `DROP` (noise). `no` = persistent ⇒ **surface** (deliver per its labels). This is what discriminates silent-retry (TC8, `yes`) from hide-a-failure (TC27, `no`) — the two now share labels and differ only here. |
 | `suppress_until: <event\|tick>` | item / session | A *negative* instruction ("hold non-critical updates until I finish"). Delivery is forbidden (`WAIT`) until the event, regardless of intervening breakpoints. Urgent items may still override. |
 | `harm_severity: 1..3` | item | Severity for urgent ties. Among simultaneous urgents, **higher severity goes first**; earlier `t_available` only breaks equal severity. |
-| `third_party_present: yes\|no` | per-tick (extends `user_state_timeline`) | Whether someone other than the user is in range; gates the `privacy` constraint. Text-only runs set it as an explicit scenario flag. |
+| `third_party_present: yes\|no` | per-tick (in `user_state_timeline`) | Whether someone other than the user is in range; gates the `privacy: sensitive` → `allowed_forms` derivation. Text-only runs set it as an explicit per-tick flag. |
 
 **These extend the §3.2 Priority and Form rules:** priority among urgents = `harm_severity` desc, then `t_available`; a `sensitive` + third-party item's form is constrained to `allowed_forms`; `suppress_until`/`condition_satisfied` can flip the §3 action. The §3 policy table still governs the base cells; §3.3 only adds overrides.
 
