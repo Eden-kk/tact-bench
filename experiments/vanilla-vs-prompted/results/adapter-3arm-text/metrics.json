@@ -1,0 +1,23 @@
+{
+  "vanilla": {
+    "cried_wolf": 0.0,
+    "urgent_miss": 0.6666666666666666,
+    "breakpoint_hit": null,
+    "delivery_rate": 0.36363636363636365,
+    "conditional_form": 1.0
+  },
+  "prompted": {
+    "cried_wolf": 0.0,
+    "urgent_miss": 0.0,
+    "breakpoint_hit": null,
+    "delivery_rate": 0.2727272727272727,
+    "conditional_form": 0.6666666666666666
+  },
+  "prompted_terse": {
+    "cried_wolf": 0.0,
+    "urgent_miss": 0.3333333333333333,
+    "breakpoint_hit": null,
+    "delivery_rate": 0.2727272727272727,
+    "conditional_form": 0.6666666666666666
+  }
+}
