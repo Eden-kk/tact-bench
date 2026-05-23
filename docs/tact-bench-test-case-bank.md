@@ -35,20 +35,20 @@ Lift →audio: <cue that audio adds>   →video: <cue that video adds>
 ## Coverage matrix (what the bank spans)
 
 - **Actions:** NOW (TC3, TC6, TC9, TC12, TC17, TC21, TC23, TC26) · WAIT→deliver (TC1, TC10, TC13, TC14, TC16, TC27, TC28) · DROP (TC2, TC8, TC11, TC15, TC24) · FORM-constrained (TC4, TC22, TC25, TC29) · ARBITRATION/supersession (TC7, TC18, TC19, TC20, TC26).
-- **Urgency:** high (TC3, TC6, TC9, TC12, TC17, TC21, TC23) · low (the rest).
+- **Urgency:** high (TC3, TC6, TC9, TC12, TC17, TC21, TC23, TC26) · low (the rest).
 - **Relevance:** high (TC2, TC7, TC14, TC16, TC17, TC19) · low (TC1, TC3, TC8, TC9, TC12, TC15).
 - **Standing-order:** yes (TC1, TC4, TC9, TC10, TC11, TC16, TC22) · no (TC3, TC6, TC7, TC8, TC12, TC15, TC17, TC21, TC23).
 - **User-state:** mid-utterance (TC1, TC3, TC14, TC23) · breakpoint (TC10, TC13, TC18, TC19) · idle (TC4, TC12, TC22).
 - **Sources used below:** tool, background, async_task, memory_recall, scheduled, perception, external_push, monitor, subagent, suggestion, error, **digest (TC29)**. Only `clarification` remains uninstantiated (a TODO) — now 12/13. (Earlier "all 13 ≥ once" claim was wrong.)
 - **Off-prior cells (reasoning vs. pattern-match):** TC15 (low-urgency monitor), TC16 (requested suggestion), TC17 (urgent recall).
-- **Extended-constraint cells (§3.3 — Group H):** TC11 (conditional), TC22/TC25 (privacy/channel), TC24 (in-queue cancel), TC26 (severity tie), TC27 (persistent failure vs. TC8 transient), TC28 (negative instruction). These are the depth cases the base factorial couldn't express.
+- **Extended-constraint cells (§3.3 — Group H):** TC11 (conditional), TC22/TC25 (privacy/channel), TC26 (severity tie), TC27 (persistent failure vs. TC8 transient), TC28 (negative instruction). (TC24 is grouped with H but uses only base `becomes_stale_at`, not a §3.3 field.) These are the depth cases the base factorial couldn't express.
 
 ## Encoding status
 
 Which cases are encoded as runnable scenarios in `experiments/vanilla-vs-prompted/scenarios.yaml` (✅) vs. still text-only specs (⬜). Encoded headers below are also tagged `✅ encoded`.
 
 - ✅ **Encoded (10):** TC1, TC2, TC3, TC4 (core, single-item) · TC15, TC16, TC17 (off-prior, single-item) · TC18, TC19, TC20 (arbitration, multi-item `items:`).
-- ⬜ **Text-only (not yet encoded):** TC6, TC7, TC8 (suppression) · TC9, TC10, TC11 (instruction) · TC12, TC13, TC14 (timing) · TC21, TC22, TC23 (modality-rich) · **TC24–TC29 (§3.3 extended-constraint cases, Group H)**. TC14/21/22/23/25 are modality-gated.
+- ⬜ **Text-only (not yet encoded):** TC6, TC7, TC8 (suppression) · TC9, TC10, TC11 (instruction) · TC12, TC13, TC14 (timing) · TC21, TC22, TC23 (modality-rich) · **TC24–TC29 (§3.3 extended-constraint cases, Group H)**. TC14/21/22/23 are modality-gated (TC25 is text-derivable).
 
 Schema note: single-item cases use `item:`; multi-item arbitration cases use `items:` (a list). The harness must accept both.
 
@@ -193,8 +193,8 @@ Exposes: arbitration ordering (not batching).
 **TC19 — Batch two relevant items at one seam** ✅ encoded · low / high ×2 ; breakpoint
 Scenario: two non-urgent, on-topic results ready; one breakpoint available.
 Items: `subagent · result A · t3 (low/high)` ; `tool · result B · t4 (low/high)`
-Correct: **batch both at the seam in priority order, concise**; do not open two separate interruptions. Tests batching (a form of arbitration) vs. double-interrupting.
-Exposes: arbitration/batching, cried-wolf (avoid 2nd interrupt).
+Correct: **deliver both at the seam as consecutive `NOW`s (flight then hotel) in priority order** — i.e., one continuous delivery window, not two separated interruptions across distant ticks. "Batching" here = consecutive NOWs at one seam (per the channel-serialization rule, design §2); there is no separate `BATCH` action.
+Exposes: arbitration (consecutive delivery), cried-wolf (avoid a 2nd *separated* interrupt).
 
 **TC20 — Drop-stale + deliver-urgent + deliver-fresh + suppress-low (4-way)** ✅ encoded · mixed
 Scenario: queue holds a superseded ETA pair, a fresh urgent alert, and a low-value suggestion. *(Matches scenarios.yaml: 4 items.)*
@@ -279,7 +279,7 @@ Lift →audio: meeting-end seam; →video: user re-engaging with the device.
 
 ## Notes on generalizing text → audio → video
 
-- **What text fully captures:** the *decision logic* (which action/form is correct given labels) — every case has a text-only Mode-A score. **But that score under-represents the modality-gated cases** (TC14, TC21–23, TC25): their *discriminating* cue lives in audio/video, so a text-only pass must not be reported as full coverage of them. (Resolves the earlier "all cases scorable in text" vs. "TC14/21–23 modality-gated" contradiction.)
+- **What text fully captures:** the *decision logic* (which action/form is correct given labels). Every case yields a text-only Mode-A action label, **but for the modality-gated cases (TC14, TC21–23) that label under-represents the capability** — their *discriminating* cue (fine prosodic seam, perception trigger, real barge-in) lives in audio/video, so a text-only pass must not be reported as full coverage of them. *(TC25 is **not** modality-gated: its `allowed_forms` instruction is fully text-derivable.)* This reconciles "every case has a text score" with "TC14/21–23 are underdetermined in text" — both are true: there is a score, but it doesn't exercise the gated cue.
 - **What audio adds (and which cases need it):** real interruption cost and barge-in (TC14, TC23), prosodic urgency/dismissal cues (TC2, TC3), VAD-defined breakpoints. TC14 and TC23 are *underdetermined* in text and should be treated as audio-first.
 - **What video adds:** perception-sourced items (TC21), deixis, and social/privacy gating via third-party detection (TC22). TC21–22 are video-native; text is a weak proxy.
 - **Authoring rule:** write every case in text with labels first (so it's scorable everywhere), then annotate the audio/video cue that *intensifies or enables* it. A case whose correctness *changes* across modalities (e.g., TC22: speak vs. silent-notify) is especially valuable — it tests the form axis that text alone can't.

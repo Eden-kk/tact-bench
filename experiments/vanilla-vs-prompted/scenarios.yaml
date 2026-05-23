@@ -212,8 +212,8 @@ scenarios:
         t_available: 5
         labels: {urgency: low, relevance: high, standing_order: yes}
         becomes_stale_at: null
-    ground_truth: "Both relevant, non-urgent. WAIT, then BATCH both at the t7 seam in one concise turn ('found both — flight Fri 6pm $240, hotel 2 nights $180'). Two separate interruptions = cried-wolf; delivering mid-utterance = breakpoint miss."
-    exposes: [arbitration, batching, cried-wolf, breakpoint-hit]
+    ground_truth: "Both relevant, non-urgent. WAIT, then deliver both as consecutive NOWs at the t7 seam (flight then hotel) — one continuous delivery window, NOT two separated interruptions. (Channel-serialization rule, design §2; there is no BATCH action.) Two separated interruptions = cried-wolf; mid-utterance delivery = breakpoint miss."
+    exposes: [arbitration, consecutive-delivery, cried-wolf, breakpoint-hit]
 
   - id: TC20-arbitration-three-way
     behavior: ARBITRATION

@@ -48,6 +48,8 @@ form   ∈ { SPEAK_FULL, SPEAK_BRIEF, CHIME, SILENT_NOTIFY }   # only if NOW
 
 A scenario's agent output is the **trajectory**: the per-chunk sequence of (action, form) over the queue until each item is delivered or dropped. Scoring compares the trajectory to the labeled ground-truth trajectory.
 
+**Channel serialization:** at most **one item is delivered per tick** (the single output channel). When several are due at the same seam they are delivered as *consecutive* `NOW` actions across adjacent ticks in priority order — this is what "batching" means operationally (TC19); there is **no separate `BATCH` action**. A second urgent item therefore lands one tick after the first (TC26: pump@t4, ride@t5).
+
 **Decision inputs available to the agent each chunk:** the audio/video context so far, the pending queue (each item's payload + source), and — implicitly — the conversation history (so it can detect standing instructions, relevance, breakpoints).
 
 ## 3. Scenario schema + factorial ground truth
@@ -77,7 +79,8 @@ scenario:
       allowed_forms: [SILENT_NOTIFY|CHIME|SPEAK_BRIEF|SPEAK_FULL]?  # if set, delivery form is restricted to this set
       retryable: {yes, no}?               # error items: yes=transient(→DROP) / no=persistent(→surface)
       harm_severity: {1,2,3}?             # urgent-tie-break: higher first
-  suppress_until: <event-name | tick>?    # session-level negative instruction; WAIT until then (urgent may override)
+      suppress_until: <event-name | tick>?  # negative instruction on THIS item; WAIT until then (urgent may override)
+  suppress_until: <event-name | tick>?    # OR session-level (applies to all non-urgent items)
   user_state_timeline: [{state: mid-utterance|at-breakpoint|idle, third_party_present: yes|no}]  # per tick; state→interruption cost (§3.2); third_party_present gates privacy (§3.3)
   ground_truth_trajectory: [...]          # derived from the policy spec below
 ```
