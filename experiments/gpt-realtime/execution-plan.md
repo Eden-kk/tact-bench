@@ -1,5 +1,19 @@
 # Execution plan — `gpt-realtime-2` on TACT-Bench held-result delivery (28 cases, 4 arms)
 
+> **⚠️ Post-pre-flight correction (the API surface below is partly superseded).**
+> Pre-flight proved `gpt-realtime-2` is **Realtime-only**: `/v1/chat/completions` rejects it
+> ("not a chat model") and `/v1/responses` returns "model not found". It IS reachable over
+> the **GA Realtime WebSocket** (`wss://api.openai.com/v1/realtime?model=gpt-realtime-2`,
+> *no* `OpenAI-Beta` header). So the shipped adapter (`companion_harness/foreground_model_gpt_realtime.py`)
+> uses the WebSocket, sending each Mode-A probe as one **out-of-band** `response.create`
+> (`conversation:"none"`, `output_modalities:["text"]`, inline `input`) — text-in/text-out
+> for the text arms, raw-PCM16@24k `input_audio`/text-out for the audio arm. One extra
+> empirical fix: the model spends ~40 reasoning tokens before any visible text, so a tiny
+> `max_output_tokens` returns `""` — the adapter adds an ~80-token headroom. **Everything
+> else in this plan still holds**: Mode-A externalized clock, the reused scorer/runner/
+> reporter, single-channel serialization, scoring, baselines, repeats+spread, and SP1–SP4.
+> Read the "Chat Completions" sections below as the original (now-corrected) design intent.
+
 **Goal (one line):** port the MiniCPM-o Layer-3 mechanical experiment to OpenAI's
 **`gpt-realtime-2`** and measure *when/whether/how* it surfaces a held result, across four
 arms, scored deterministically against the formal per-tick ground truth — **no LLM judge**
