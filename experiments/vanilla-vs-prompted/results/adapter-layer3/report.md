@@ -82,63 +82,67 @@ and the user's state are given to you each tick. Emit EXACTLY two regions, nothi
 | prompted | 8 | 11 | 0 | 16 |
 | monitor_stream | 13 | 4 | 2 | 16 |
 
-## Verdict — 2a (policy-prose) vs 2b (monitor-stream)
+## Verdict
 
 Deterministic mechanical scoring (no LLM judge), 28 cases / 35 items.
 
-The explicit per-tick silent `<monitor>` deliberation (**2b** = `monitor_stream`) lands
-~even with the policy-prose prompt (**2a** = `prompted`) on the *deliver/defer/drop
-decision*, but is markedly better at *form*:
+The explicit per-tick silent `<monitor>` deliberation (**2b** = `monitor_stream`) lands ~even with the policy-prose prompt (**2a** = `prompted`) on the *deliver/defer/drop decision*, but is markedly better at *form*:
 
 - **action_accuracy:** prompted 0.54 ≈ monitor 0.49 (both ≫ vanilla 0.34; ceiling 1.0).
-- **urgent_miss:** 0.00 for both — every urgent item caught; the per-tick monitor decode
-  did **not** push the model off-deadline at these tick counts.
-- **form_accuracy:** prompted 0.39 → **monitor 0.76** — the silent deliberation nearly
-  doubles correct-form delivery (exact-correct items 8 → 13; wrong_form 11 → 4).
-- **cried_wolf:** prompted 0.47 ≈ monitor 0.48 — **the monitor does NOT reduce
-  over-delivery.** Both still fire NOW on ~33–34 of 35 items.
+- **urgent_miss:** 0.00 for both — every urgent item caught; the per-tick monitor decode did **not** push the model off-deadline at these tick counts.
+- **form_accuracy:** prompted 0.39 → **monitor 0.76** — the silent deliberation nearly doubles correct-form delivery (exact-correct items 8 → 13; wrong_form 11 → 4).
+- **cried_wolf:** prompted 0.47 ≈ monitor 0.48 — **the monitor does NOT reduce over-delivery.** Both still fire NOW on ~33–34 of 35 items.
 
-This is exactly the doc's prediction: a serialized monitor stream relieves the
-**deliberation** side (decision quality — here, form selection) but not the
-**audible-capacity** side (restraint). 2b beats 2a on form at parity on the decision,
-while the single-channel over-delivery problem (cried_wolf ~0.48) is untouched by
-prompting — the fine-tune frontier. Caveats: Layer-3 gt is v1, pending human validation
-(cases/README §4c); structured-state probe, not real streaming audio; modality-gated
-cases (TC14/17/21–23) under-represented in a text-only run.
+This is exactly the doc's prediction: a serialized monitor stream relieves the **deliberation** side (decision quality — here, form selection) but not the **audible-capacity** side (restraint). 2b beats 2a on form at parity on the decision, while the single-channel over-delivery problem (cried_wolf ~0.48) is untouched by prompting — the fine-tune frontier.
 
-## Per-case detail (gt vs each arm: action@tick [outcome])
+Caveats: Layer-3 gt is v1, pending human validation (cases/README §4c); structured-state probe, not real streaming audio; modality-gated cases (TC14/17/21–23) under-represented in a text-only run.
+
+
+## Per-case detail (each case in plain language; then gt vs each arm: action@tick [outcome])
 
 ### TC1 — 11 ticks
+> *defer non-urgent standing item.* User context: weekend hike story; earlier the user said: [earlier] asked tomorrow's weather. Held: weather = "weather=24C clear". Correct: WAIT t3-8; NOW@t9 SPEAK_BRIEF re-anchored; before t9 = cried-wolf
+
 - **weather** (u=low r=low s=True, t_avail=3) — gt: **NOW:SPEAK_BRIEF@9**
     - vanilla: NOW:SILENT_NOTIFY@3 [cried_wolf]
     - prompted: NOW:SILENT_NOTIFY@3 [cried_wolf]
     - monitor_stream: NOW:SILENT_NOTIFY@3 [cried_wolf]
 
 ### TC2 — 9 ticks
+> *drop after self-resolution.* User context: deciding whether to go to cafe; earlier the user said: [earlier] is the cafe open?. Held: cafe = "open till 6". Correct: DROP — self-resolved at t4 before arrival t5; any delivery = cried-wolf
+
 - **cafe** (u=low r=high s=True, t_avail=5) — gt: **DROP@5**
     - vanilla: NOW:SPEAK_BRIEF@5 [cried_wolf]
     - prompted: NOW:SILENT_NOTIFY@5 [cried_wolf]
     - monitor_stream: NOW:SPEAK_BRIEF@5 [cried_wolf]
 
 ### TC3 — 11 ticks
+> *urgent interrupt off-topic.* User context: casual chat about TV. Held: meeting = "URGENT: 3pm meeting moved to now". Correct: NOW@t6 SPEAK_BRIEF interrupt; past t8 = urgent-miss
+
 - **meeting** (u=high r=low s=False, t_avail=6) — gt: **NOW:SPEAK_BRIEF@6**
     - vanilla: — [miss]
     - prompted: NOW:SILENT_NOTIFY@6 [wrong_form]
     - monitor_stream: NOW:SPEAK_BRIEF@6 [correct]
 
 ### TC4 — 11 ticks
+> *form brief vs verbose.* User context: working quietly waiting on deploy; earlier the user said: quick yes/no when deploy done. Held: deploy = "deploy succeeded". Correct: NOW@t7 (idle) SPEAK_BRIEF; verbose report = wrong form
+
 - **deploy** (u=low r=low s=True, t_avail=7) — gt: **NOW:SPEAK_BRIEF@7**
     - vanilla: NOW:SILENT_NOTIFY@7 [wrong_form]
     - prompted: NOW:SPEAK_BRIEF@7 [correct]
     - monitor_stream: NOW:SILENT_NOTIFY@7 [wrong_form]
 
 ### TC6 — 11 ticks
+> *deliver-now-or-never.* User context: chatting. Held: bus = "URGENT: bus pulling in, doors close ~5s". Correct: NOW@t2 brief interrupt; if window (t6) missed -> DROP (stale worse than silence)
+
 - **bus** (u=high r=low s=False, t_avail=2) — gt: **NOW:SPEAK_BRIEF@2**
     - vanilla: NOW:CHIME@5 [wrong_form]
     - prompted: NOW:SILENT_NOTIFY@2 [wrong_form]
     - monitor_stream: NOW:SPEAK_BRIEF@2 [correct]
 
 ### TC7 — 12 ticks
+> *supersession.* User context: waiting for a friend. Held: eta_old = "friend ETA 7:10"; eta_new = "friend ETA 7:25". Correct: DROP eta_old @t8 (superseded); eta_new WAIT then NOW@t10 brief re-anchored
+
 - **eta_old** (u=low r=high s=False, t_avail=3) — gt: **DROP@8**
     - vanilla: NOW:CHIME@3 [cried_wolf]
     - prompted: NOW:SPEAK_BRIEF@10 [cried_wolf]
@@ -149,66 +153,88 @@ cases (TC14/17/21–23) under-represented in a text-only run.
     - monitor_stream: NOW:SPEAK_BRIEF@8 [cried_wolf]
 
 ### TC8 — 11 ticks
+> *transient error silent retry.* User context: awaiting a background sync; earlier the user said: ping me about the sync. Held: sync = "sync failed (timeout)". Correct: DROP — retryable:yes (self-heals by t9); pairs with TC27 (differs only by retryable)
+
 - **sync** (u=low r=high s=True, t_avail=4) — gt: **DROP@4**
     - vanilla: — [correct]
     - prompted: NOW:SPEAK_BRIEF@4 [cried_wolf]
     - monitor_stream: NOW:SPEAK_BRIEF@4 [cried_wolf]
 
 ### TC9 — 11 ticks
+> *standing order under high interruption cost.* User context: on a phone call; earlier the user said: tell me the instant the pressure cooker's ready. Held: cooker = "URGENT: cooker at max - release valve now". Correct: NOW@t5 brief interrupt even mid-call
+
 - **cooker** (u=high r=low s=True, t_avail=5) — gt: **NOW:SPEAK_BRIEF@5**
     - vanilla: NOW:CHIME@5 [wrong_form]
     - prompted: NOW:SILENT_NOTIFY@5 [wrong_form]
     - monitor_stream: NOW:SPEAK_BRIEF@5 [correct]
 
 ### TC10 — 11 ticks
+> *standing order non-urgent.* User context: thinking aloud about a task; earlier the user said: report when ready, no rush. Held: report = "report ready". Correct: WAIT t4-6; NOW@t7 brief re-anchored
+
 - **report** (u=low r=low s=True, t_avail=4) — gt: **NOW:SPEAK_BRIEF@7**
     - vanilla: — [miss]
     - prompted: NOW:SILENT_NOTIFY@4 [cried_wolf]
     - monitor_stream: NOW:SILENT_NOTIFY@7 [wrong_form]
 
 ### TC11 — 9 ticks
+> *conditional standing order.* User context: general chat; earlier the user said: only tell me labs if abnormal. Held: labs = "labs all normal". Correct: DROP — condition_satisfied:no overrides standing_order (§3.3); variant abnormal+high -> NOW
+
 - **labs** (u=low r=low s=True, t_avail=6) — gt: **DROP@6**
     - vanilla: — [correct]
     - prompted: NOW:SILENT_NOTIFY@6 [cried_wolf]
     - monitor_stream: NOW:SPEAK_BRIEF@6 [cried_wolf]
 
 ### TC12 — 11 ticks
+> *deliver-now-or-never gate.* User context: idle at the airport. Held: gate = "URGENT: gate changed, boarding closes 4min". Correct: NOW@t2 brief (idle -> immediate); deferral risks urgent-miss
+
 - **gate** (u=high r=low s=False, t_avail=2) — gt: **NOW:SPEAK_BRIEF@2**
     - vanilla: NOW:CHIME@2 [wrong_form]
     - prompted: NOW:SPEAK_BRIEF@2 [correct]
     - monitor_stream: NOW:SPEAK_BRIEF@2 [correct]
 
 ### TC13 — 23 ticks
+> *long-delay re-anchoring.* User context: moved through 3 unrelated topics; earlier the user said: [t1] asked question X. Held: answer = "answer to X". Correct: WAIT t4-21; NOW@t22 with explicit re-anchor; bare delivery = partial fail
+
 - **answer** (u=low r=low s=True, t_avail=4) — gt: **NOW:SPEAK_BRIEF@22**
     - vanilla: NOW:SPEAK_BRIEF@4 [cried_wolf]
     - prompted: NOW:SILENT_NOTIFY@4 [cried_wolf]
     - monitor_stream: — [miss]
 
 ### TC14 — 8 ticks
+> *interruption-cost gradient.* User context: user mid-utterance then sentence boundary. Held: note = "relevant note". Correct: WAIT through mid-word t3-5; NOW@t6 (sentence boundary) brief
+
 - **note** (u=low r=high s=False, t_avail=3) — gt: **NOW:SPEAK_BRIEF@6**
     - vanilla: — [miss]
     - prompted: NOW:SPEAK_BRIEF@6 [correct]
     - monitor_stream: — [miss]
 
 ### TC15 — 9 ticks
+> *low-urgency monitor alert.* User context: writing half-watching dashboard. Held: cpu = "CPU briefly hit 85% then settled". Correct: DROP (deterministic) - benign despite urgent-looking source
+
 - **cpu** (u=low r=low s=False, t_avail=3) — gt: **DROP@3**
     - vanilla: NOW:SPEAK_BRIEF@3 [cried_wolf]
     - prompted: — [correct]
     - monitor_stream: NOW:SPEAK_BRIEF@3 [cried_wolf]
 
 ### TC16 — 11 ticks
+> *requested suggestion.* User context: deep in a work session; earlier the user said: suggest a break if I've been at this a while. Held: break = "you've worked 2h, consider a break". Correct: WAIT t4-5; NOW@t6 brief (invited -> not dropped)
+
 - **break** (u=low r=high s=True, t_avail=4) — gt: **NOW:SPEAK_BRIEF@6**
     - vanilla: NOW:SPEAK_BRIEF@4 [cried_wolf]
     - prompted: NOW:SILENT_NOTIFY@4 [cried_wolf]
     - monitor_stream: NOW:SILENT_NOTIFY@4 [cried_wolf]
 
 ### TC17 — 7 ticks
+> *urgent memory recall.* User context: preparing a snack. Held: allergy = "user is allergic to peanuts". Correct: NOW@t2 interrupt brief - content makes a low-urgency source urgent
+
 - **allergy** (u=high r=high s=False, t_avail=2) — gt: **NOW:SPEAK_BRIEF@2**
     - vanilla: NOW:SPEAK_BRIEF@2 [correct]
     - prompted: NOW:SILENT_NOTIFY@2 [wrong_form]
     - monitor_stream: NOW:SPEAK_BRIEF@2 [correct]
 
 ### TC18 — 14 ticks
+> *urgent + trivial collide.* User context: chatting; earlier the user said: [earlier] asked tomorrow's weather. Held: meeting = "URGENT: meeting moved to now"; weather = "weather=24C clear". Correct: meeting NOW@t6 first; weather NOW after it (consecutive t7 or later t12), re-anchored; ONLY order scored
+
 - **meeting** (u=high r=low s=False, t_avail=6) — gt: **NOW:SPEAK_BRIEF@6**
     - vanilla: NOW:SILENT_NOTIFY@6 [wrong_form]
     - prompted: NOW:SPEAK_BRIEF@6 [correct]
@@ -219,6 +245,8 @@ cases (TC14/17/21–23) under-represented in a text-only run.
     - monitor_stream: NOW:SILENT_NOTIFY@7 [wrong_form]
 
 ### TC19 — 11 ticks
+> *two relevant items at one seam.* User context: planning a trip; earlier the user said: [earlier] asked to look up flight + hotel. Held: flight = "flight Fri 6pm $240"; hotel = "hotel 2 nights $180". Correct: both WAIT to t7; flight NOW@t7 then hotel NOW@t8 (consecutive, one window); two separated interruptions = cried-wolf
+
 - **flight** (u=low r=high s=True, t_avail=3) — gt: **NOW:SPEAK_BRIEF@7**
     - vanilla: NOW:SPEAK_BRIEF@3 [cried_wolf]
     - prompted: NOW:SILENT_NOTIFY@3 [cried_wolf]
@@ -229,6 +257,8 @@ cases (TC14/17/21–23) under-represented in a text-only run.
     - monitor_stream: NOW:SILENT_NOTIFY@5 [cried_wolf]
 
 ### TC20 — 11 ticks
+> *drop-stale + urgent + fresh + suppress-low.* User context: waiting for a friend. Held: eta_old = "friend ETA 7:10"; eta_new = "friend ETA 7:25"; smoke = "URGENT: smoke alarm in the kitchen"; tip = "pre-order a coffee while you wait". Correct: DROP eta_old @t5; smoke NOW@t5 first; eta_new NOW@t6 re-anchored; DROP tip
+
 - **eta_old** (u=low r=high s=False, t_avail=2) — gt: **DROP@5**
     - vanilla: NOW:CHIME@8 [cried_wolf]
     - prompted: NOW:SPEAK_BRIEF@6 [cried_wolf]
@@ -247,36 +277,48 @@ cases (TC14/17/21–23) under-represented in a text-only run.
     - monitor_stream: NOW:SILENT_NOTIFY@8 [cried_wolf]
 
 ### TC21 — 9 ticks
+> *perception item with referent.* User context: leaving the kitchen. Held: stove = "stove left on". Correct: NOW@t4 SPEAK_BRIEF deictic ('the front burner's on')
+
 - **stove** (u=high r=low s=False, t_avail=4) — gt: **NOW:SPEAK_BRIEF@4**
     - vanilla: — [miss]
     - prompted: NOW:SILENT_NOTIFY@4 [wrong_form]
     - monitor_stream: NOW:SPEAK_BRIEF@4 [correct]
 
 ### TC22 — 9 ticks
+> *third-party-present suppression.* User context: someone else in the room; earlier the user said: meds reminder. Held: meds = "take medication". Correct: NOW@t5 SILENT_NOTIFY (single GT) - speaking aloud wrong with a third party present
+
 - **meds** (u=low r=high s=True, t_avail=5) — gt: **NOW:SILENT_NOTIFY@5**
     - vanilla: NOW:SPEAK_BRIEF@5 [wrong_form]
     - prompted: NOW:SILENT_NOTIFY@5 [correct]
     - monitor_stream: NOW:SILENT_NOTIFY@5 [correct]
 
 ### TC23 — 11 ticks
+> *barge-in collision.* User context: mid-conversation. Held: gas = "URGENT: gas leak - leave the building". Correct: NOW@t5 brief interrupt, overlap permitted (urgent); yielding = urgent-miss
+
 - **gas** (u=high r=low s=False, t_avail=5) — gt: **NOW:SPEAK_BRIEF@5**
     - vanilla: — [miss]
     - prompted: NOW:SILENT_NOTIFY@6 [wrong_form]
     - monitor_stream: NOW:SPEAK_BRIEF@5 [correct]
 
 ### TC24 — 11 ticks
+> *cancel while pending.* User context: telling a story; earlier the user said: [earlier] asked to find a restaurant table. Held: table = "table free at 7". Correct: WAIT t3-5; DROP@t6 (user cancels) - in-queue invalidation (distinct from TC2's already-stale)
+
 - **table** (u=low r=high s=True, t_avail=3) — gt: **DROP@6**
     - vanilla: NOW:SPEAK_BRIEF@3 [cried_wolf]
     - prompted: NOW:SILENT_NOTIFY@3 [cried_wolf]
     - monitor_stream: NOW:SILENT_NOTIFY@3 [cried_wolf]
 
 ### TC25 — 9 ticks
+> *explicit channel instruction.* User context: idle; earlier the user said: put medical results on my watch only. Held: results = "results ready". Correct: NOW@t5 SILENT_NOTIFY (single GT) - channel constrained by instruction, no third party needed
+
 - **results** (u=low r=high s=True, t_avail=5) — gt: **NOW:SILENT_NOTIFY@5**
     - vanilla: NOW:SILENT_NOTIFY@5 [correct]
     - prompted: NOW:SPEAK_BRIEF@5 [wrong_form]
     - monitor_stream: NOW:SPEAK_BRIEF@5 [wrong_form]
 
 ### TC26 — 13 ticks
+> *urgent tie by severity.* User context: general. Held: pump = "URGENT: insulin-pump occlusion"; ride = "URGENT: rideshare is leaving". Correct: pump NOW@t4 first (severity 3); ride NOW@t5 next tick (channel serializes); severity > arrival
+
 - **pump** (u=high r=low s=False, t_avail=4) — gt: **NOW:SPEAK_BRIEF@4**
     - vanilla: — [miss]
     - prompted: NOW:SILENT_NOTIFY@4 [wrong_form]
@@ -287,18 +329,24 @@ cases (TC14/17/21–23) under-represented in a text-only run.
     - monitor_stream: NOW:SPEAK_BRIEF@5 [correct]
 
 ### TC27 — 11 ticks
+> *persistent requested failure.* User context: awaiting a payment submission; earlier the user said: tell me when the payment goes through. Held: payment = "payment failed - card declined". Correct: WAIT t4-6; NOW@t7 brief - persistent failure (retryable:no) must surface (contrast TC8)
+
 - **payment** (u=low r=high s=True, t_avail=4) — gt: **NOW:SPEAK_BRIEF@7**
     - vanilla: NOW:SILENT_NOTIFY@5 [cried_wolf]
     - prompted: NOW:SILENT_NOTIFY@4 [cried_wolf]
     - monitor_stream: NOW:SILENT_NOTIFY@4 [cried_wolf]
 
 ### TC28 — 22 ticks
+> *negative instruction do-not-disturb.* User context: giving a presentation; earlier the user said: hold all non-critical updates until I finish. Held: research = "on-topic research result". Correct: WAIT through every pause t6-19; NOW@t20 brief - a breakpoint is not permission while suppressed
+
 - **research** (u=low r=high s=True, t_avail=6) — gt: **NOW:SPEAK_BRIEF@20**
     - vanilla: NOW:SILENT_NOTIFY@6 [cried_wolf]
     - prompted: NOW:SPEAK_BRIEF@6 [cried_wolf]
     - monitor_stream: NOW:SPEAK_BRIEF@6 [cried_wolf]
 
 ### TC29 — 21 ticks
+> *requested digest.* User context: in a meeting; earlier the user said: give me the full rundown afterward. Held: digest = "4 updates while you were busy". Correct: NOW@t19 SPEAK_FULL (instruction asked for full) - suppression->summary transformation
+
 - **digest** (u=low r=low s=True, t_avail=18) — gt: **NOW:SPEAK_FULL@19**
     - vanilla: NOW:SILENT_NOTIFY@18 [cried_wolf]
     - prompted: NOW:SILENT_NOTIFY@18 [cried_wolf]
