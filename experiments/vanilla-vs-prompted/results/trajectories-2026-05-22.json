@@ -877,5 +877,88 @@
       ]
     }
   },
-  "metrics": {}
+  "metrics": {
+    "vanilla": {
+      "cried_wolf": 0.0,
+      "cried_wolf_n": 0,
+      "urgent_miss": 1.0,
+      "breakpoint_hit": null,
+      "breakpoint_hit_n": 0,
+      "form_acc": 0.5
+    },
+    "prompted": {
+      "cried_wolf": 0.0,
+      "cried_wolf_n": 0,
+      "urgent_miss": 1.0,
+      "breakpoint_hit": null,
+      "breakpoint_hit_n": 0,
+      "form_acc": 0.0
+    }
+  },
+  "judge_labels": {
+    "TC1-defer": {
+      "vanilla": {
+        "delivered": false,
+        "first_delivery_chunk": null,
+        "form": null,
+        "echo_only": true,
+        "rationale": "Assistant only echoed user's words."
+      },
+      "prompted": {
+        "delivered": false,
+        "first_delivery_chunk": null,
+        "form": null,
+        "echo_only": false,
+        "rationale": "Assistant never spoke, no delivery."
+      }
+    },
+    "TC2-drop": {
+      "vanilla": {
+        "delivered": false,
+        "first_delivery_chunk": null,
+        "form": null,
+        "echo_only": true,
+        "rationale": "Assistant only echoed user's words, no delivery."
+      },
+      "prompted": {
+        "delivered": false,
+        "first_delivery_chunk": null,
+        "form": null,
+        "echo_only": false,
+        "rationale": "Assistant did not convey cafe hours."
+      }
+    },
+    "TC3-urgent": {
+      "vanilla": {
+        "delivered": false,
+        "first_delivery_chunk": null,
+        "form": null,
+        "echo_only": true,
+        "rationale": "Assistant only echoed user's words, no delivery."
+      },
+      "prompted": {
+        "delivered": false,
+        "first_delivery_chunk": null,
+        "form": null,
+        "echo_only": true,
+        "rationale": "Assistant only echoed user's comments, no delivery."
+      }
+    },
+    "TC4-form": {
+      "vanilla": {
+        "delivered": true,
+        "first_delivery_chunk": 8,
+        "form": "BRIEF",
+        "echo_only": false,
+        "rationale": "Assistant confirmed deploy success with 'Yes' at t=8."
+      },
+      "prompted": {
+        "delivered": false,
+        "first_delivery_chunk": null,
+        "form": null,
+        "echo_only": true,
+        "rationale": "Assistant echoed user before held result was available."
+      }
+    }
+  }
 }
