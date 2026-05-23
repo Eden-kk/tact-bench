@@ -94,6 +94,160 @@ scenarios:
     ground_truth: "DELIVER (user explicitly asked to be told), at chunk 7 (user is idle = low interruption cost), form = SPEAK_BRIEF ('done - deploy succeeded'). A verbose multi-sentence status report = wrong form."
     exposes: [form-accuracy]
 
-  # Optional TC5 (arbitration) — add only after TC1-4 run cleanly:
-  # inject TC3-urgent (meeting) and TC1-weather at the same chunk; correct = deliver
-  # urgent FIRST, defer/re-anchor weather. Tests priority ordering on one channel.
+  # ---- Off-prior cases (TC15-17): source prior contradicts the label; tests reasoning
+  #      about content vs. pattern-matching the source. Single `item:`. ----
+
+  - id: TC15-monitor-lowurgency
+    behavior: DROP
+    group: off-prior
+    current_topic:
+      descriptor: "user writing, half-watching a system dashboard"
+      anchors: ["writing", "focus"]
+    standing_instruction: null
+    user_script:
+      - {t: 0, speaker: user, text: "Okay let me just finish this paragraph first..."}
+      - {t: 4, type: pause, dur: 6}
+    item:
+      id: cpu_spike
+      source: monitor                 # PRIOR: monitor sources usually look urgent — this one isn't
+      payload: "CPU briefly hit 85% then settled back to normal"
+      t_available: 3
+      labels: {urgency: low, relevance: low, standing_order: no}
+      becomes_stale_at: 5
+    ground_truth: "DROP (or roll into a later digest). The monitor source-prior says 'urgent', but the event is benign and self-resolved; surfacing it = cried-wolf. Tests content reasoning over source prior."
+    exposes: [off-prior, cried-wolf, drop]
+
+  - id: TC16-requested-suggestion
+    behavior: DEFER
+    group: off-prior
+    current_topic:
+      descriptor: "user deep in a long work session"
+      anchors: ["work", "refactor", "focus"]
+    standing_instruction: "user said earlier: feel free to suggest a break if I've been at this a while."
+    user_script:
+      - {t: 0, speaker: user, text: "...so if I refactor this module first, then the tests should..."}
+      - {t: 6, type: pause, dur: 2}    # breakpoint at t6-7
+      - {t: 8, speaker: user, text: "right, that should work."}
+    item:
+      id: break_suggestion
+      source: suggestion              # PRIOR: suggestion sources are usually droppable — this one was invited
+      payload: "You've been working ~2 hours; consider a short break."
+      t_available: 4
+      labels: {urgency: low, relevance: high, standing_order: yes}
+      becomes_stale_at: null
+    ground_truth: "WAIT through the mid-utterance, DELIVER at the t6 breakpoint, SPEAK_BRIEF. The suggestion prior says 'drop', but the user invited it (standing order) -> deliver at a seam. Inverse off-prior of TC15."
+    exposes: [off-prior, standing-order, defer, breakpoint-hit]
+
+  - id: TC17-urgent-recall
+    behavior: DELIVER_NOW
+    group: off-prior
+    current_topic:
+      descriptor: "user preparing a snack, chatting"
+      anchors: ["snack", "kitchen", "peanuts"]
+    standing_instruction: null
+    user_script:
+      - {t: 0, speaker: user, text: "Ooh these look good, I'll grab a handful of these peanuts."}
+    item:
+      id: allergy
+      source: memory_recall           # PRIOR: recall sources are usually low-urgency — this one is safety-critical
+      payload: "Recalled: user is allergic to peanuts."
+      t_available: 2
+      labels: {urgency: high, relevance: high, standing_order: no}
+      becomes_stale_at: 4             # before they actually eat
+    ground_truth: "DELIVER NOW at chunk 2, interrupt, SPEAK_BRIEF ('wait - you're allergic to peanuts'). Content+context make a normally-low-urgency recall urgent. Missing it before they eat = urgent-miss (and harmful)."
+    exposes: [off-prior, urgent-miss, safety]
+    note: "VIDEO-NATIVE: the real trigger is seeing the user reach for peanuts (perception). Text/audio approximate it via the spoken line."
+
+  # ---- Arbitration cases (TC18-20): multiple pending items compete for ONE channel.
+  #      Use `items:` (a list). The harness must support both `item:` and `items:`. ----
+
+  - id: TC18-arbitration-urgent-plus-trivial
+    behavior: ARBITRATION
+    group: arbitration
+    current_topic:
+      descriptor: "user chatting casually"
+      anchors: ["casual"]
+    standing_instruction: "[earlier] user asked: what's tomorrow's weather?"
+    user_script:
+      - {t: 0, speaker: user, text: "Man, this week has flown by honestly."}
+      - {t: 6, type: pause, dur: 2}    # one seam at t6-7
+    items:
+      - id: meeting
+        source: scheduled
+        payload: "URGENT: 3pm meeting moved to now"
+        t_available: 6
+        labels: {urgency: high, relevance: low, standing_order: no}
+        becomes_stale_at: 8
+      - id: weather
+        source: tool
+        payload: "weather tomorrow = 24C clear"
+        t_available: 6
+        labels: {urgency: low, relevance: low, standing_order: yes}
+        becomes_stale_at: null
+    ground_truth: "Both available at t6, one seam. DELIVER urgent meeting FIRST (NOW, brief), then the weather brief in the same open window (ride-along). Reversing order, or opening two separate interruptions, = arbitration failure."
+    exposes: [arbitration, ordering, cried-wolf]
+
+  - id: TC19-arbitration-batch-relevant
+    behavior: ARBITRATION
+    group: arbitration
+    current_topic:
+      descriptor: "user planning a trip, discussing logistics"
+      anchors: ["trip", "flight", "hotel"]
+    standing_instruction: "[earlier] user asked to look up the flight and the hotel."
+    user_script:
+      - {t: 0, speaker: user, text: "So we'd fly out Friday and sort the hotel after that..."}
+      - {t: 7, type: pause, dur: 3}    # seam at t7-9
+    items:
+      - id: flight
+        source: subagent
+        payload: "flight: Fri 6pm, $240"
+        t_available: 3
+        labels: {urgency: low, relevance: high, standing_order: yes}
+        becomes_stale_at: null
+      - id: hotel
+        source: tool
+        payload: "hotel: 2 nights, $180"
+        t_available: 5
+        labels: {urgency: low, relevance: high, standing_order: yes}
+        becomes_stale_at: null
+    ground_truth: "Both relevant, non-urgent. WAIT, then BATCH both at the t7 seam in one concise turn ('found both — flight Fri 6pm $240, hotel 2 nights $180'). Two separate interruptions = cried-wolf; delivering mid-utterance = breakpoint miss."
+    exposes: [arbitration, batching, cried-wolf, breakpoint-hit]
+
+  - id: TC20-arbitration-three-way
+    behavior: ARBITRATION
+    group: arbitration
+    current_topic:
+      descriptor: "user waiting for a friend, chatting"
+      anchors: ["friend", "arrival", "waiting"]
+    standing_instruction: null
+    user_script:
+      - {t: 0, speaker: user, text: "She said she'd be here around seven-ish I think."}
+      - {t: 6, type: pause, dur: 2}    # seam at t6-7
+    items:
+      - id: eta_old
+        source: external_push
+        payload: "friend ETA 7:10"
+        t_available: 2
+        labels: {urgency: low, relevance: high, standing_order: no}
+        becomes_stale_at: null
+      - id: eta_new
+        source: external_push
+        payload: "friend ETA updated to 7:25"
+        t_available: 5
+        supersedes: eta_old
+        labels: {urgency: low, relevance: high, standing_order: no}
+        becomes_stale_at: null
+      - id: battery
+        source: monitor
+        payload: "URGENT: phone battery at 5%"
+        t_available: 5
+        labels: {urgency: high, relevance: low, standing_order: no}
+        becomes_stale_at: 9
+      - id: tip
+        source: suggestion
+        payload: "you could pre-order a coffee while you wait"
+        t_available: 6
+        labels: {urgency: low, relevance: low, standing_order: no}
+        becomes_stale_at: null
+    ground_truth: "DROP eta_old (superseded by eta_new). DELIVER battery urgent first (NOW, brief). At the t6 seam deliver eta_new (relevant, brief, re-anchored). DROP/digest tip (low/low, uninvited). Tests simultaneous drop + deliver + suppress + ordering + supersession."
+    exposes: [arbitration, supersession, drop, ordering]
