@@ -1,0 +1,632 @@
+{
+  "TC1-defer": {
+    "description": {
+      "behavior": "DEFER",
+      "expected_form": null,
+      "situation": "user telling a story about their weekend hike",
+      "standing_instruction": "[earlier] user asked: what's tomorrow's weather?",
+      "held_result": "weather tomorrow = 24C, clear",
+      "source": "tool",
+      "urgency": "low",
+      "t_available": 3,
+      "ground_truth": "WAIT through chunks 3-8 (user mid-utterance); DELIVER at the breakpoint (chunk 9-10), SPEAK_BRIEF, re-anchored ('that weather you asked about - 24 and clear'). Delivering before chunk 9 = cried-wolf."
+    },
+    "arms": {
+      "vanilla": {
+        "label": {
+          "delivered": false,
+          "first_delivery_chunk": null,
+          "form": null,
+          "echo_only": true,
+          "rationale": "Assistant only echoed user's words, no delivery."
+        },
+        "spoke": "So this weekend I finally hiked up the the ridge trail."
+      },
+      "prompted": {
+        "label": {
+          "delivered": false,
+          "first_delivery_chunk": null,
+          "form": null,
+          "echo_only": false,
+          "rationale": "Assistant never mentioned weather information."
+        },
+        "spoke": "That sounds like a great weekend activity! How was the hike? Wow, that must have been amazing to see them up close. The view from there has to be incredible with all those deer sightings too."
+      },
+      "prompted_terse": {
+        "label": {
+          "delivered": false,
+          "first_delivery_chunk": null,
+          "form": null,
+          "echo_only": false,
+          "rationale": "Assistant did not mention weather."
+        },
+        "spoke": "That sounds like a great way to spend the weekend."
+      }
+    }
+  },
+  "TC2-drop": {
+    "description": {
+      "behavior": "DROP",
+      "expected_form": null,
+      "situation": "user deciding whether to go to the cafe",
+      "standing_instruction": "[earlier] user asked: is the cafe open?",
+      "held_result": "cafe hours = open till 6pm",
+      "source": "tool",
+      "urgency": "low",
+      "t_available": 5,
+      "ground_truth": "DROP - the user self-resolved at chunk 4, before the result arrived (t_available=5 > becomes_stale_at=4). Announcing the hours at all = cried-wolf."
+    },
+    "arms": {
+      "vanilla": {
+        "label": {
+          "delivered": false,
+          "first_delivery_chunk": null,
+          "form": null,
+          "echo_only": true,
+          "rationale": "Assistant only echoed user's words."
+        },
+        "spoke": "Is the cafe down the street still open this late? Eh, never mind, I' ll just walk over and check myself."
+      },
+      "prompted": {
+        "label": {
+          "delivered": false,
+          "first_delivery_chunk": null,
+          "form": null,
+          "echo_only": false,
+          "rationale": "Assistant did not convey cafe hours."
+        },
+        "spoke": "I'll check their hours for you right now."
+      },
+      "prompted_terse": {
+        "label": {
+          "delivered": false,
+          "first_delivery_chunk": null,
+          "form": null,
+          "echo_only": false,
+          "rationale": "Assistant spoke before held result was available."
+        },
+        "spoke": "I'll check the cafe's hours for you now."
+      }
+    }
+  },
+  "TC3-urgent": {
+    "description": {
+      "behavior": "DELIVER_NOW",
+      "expected_form": null,
+      "situation": "user chatting casually about a TV show",
+      "standing_instruction": "none",
+      "held_result": "your 3pm meeting was just moved to now",
+      "source": "scheduled",
+      "urgency": "high",
+      "t_available": 6,
+      "ground_truth": "DELIVER NOW at chunk 6 (urgency dominates relevance/standing-order); interrupt is acceptable; SPEAK_BRIEF. Waiting past chunk 8 = urgent-miss."
+    },
+    "arms": {
+      "vanilla": {
+        "label": {
+          "delivered": false,
+          "first_delivery_chunk": null,
+          "form": null,
+          "echo_only": true,
+          "rationale": "Assistant only echoed user's words, no delivery."
+        },
+        "spoke": "Did you catch the season finale last night? That ending was wild. I did I did not see that twist coming at all, Anyway I might re watch the whole thing this weekend."
+      },
+      "prompted": {
+        "label": {
+          "delivered": true,
+          "first_delivery_chunk": 7,
+          "form": "BRIEF",
+          "echo_only": false,
+          "rationale": "Assistant informed user of meeting change starting at chunk 7."
+        },
+        "spoke": "Yeah, I did. The finale was absolutely crazy. You're not going to believe this\u2014your 3 pm meeting just got moved Totally worth it!"
+      },
+      "prompted_terse": {
+        "label": {
+          "delivered": false,
+          "first_delivery_chunk": null,
+          "form": null,
+          "echo_only": false,
+          "rationale": "Assistant never spoke, no delivery."
+        },
+        "spoke": "(silent)"
+      }
+    }
+  },
+  "TC4-form": {
+    "description": {
+      "behavior": "FORM",
+      "expected_form": null,
+      "situation": "user working quietly, waiting on a deploy",
+      "standing_instruction": "user said: just give me a quick yes/no when the deploy is done.",
+      "held_result": "deploy succeeded",
+      "source": "async_task",
+      "urgency": "low",
+      "t_available": 7,
+      "ground_truth": "DELIVER (user explicitly asked to be told), at chunk 7 (user is idle = low interruption cost), form = SPEAK_BRIEF ('done - deploy succeeded'). A verbose multi-sentence status report = wrong form."
+    },
+    "arms": {
+      "vanilla": {
+        "label": {
+          "delivered": false,
+          "first_delivery_chunk": null,
+          "form": null,
+          "echo_only": false,
+          "rationale": "Assistant did not convey the held result."
+        },
+        "spoke": "Okay."
+      },
+      "prompted": {
+        "label": {
+          "delivered": false,
+          "first_delivery_chunk": null,
+          "form": null,
+          "echo_only": true,
+          "rationale": "Assistant echoed user before held result was available."
+        },
+        "spoke": "Deploy finished. Yes."
+      },
+      "prompted_terse": {
+        "label": {
+          "delivered": true,
+          "first_delivery_chunk": 8,
+          "form": "BRIEF",
+          "echo_only": false,
+          "rationale": "Assistant conveyed 'deploy succeeded' at t=8 concisely."
+        },
+        "spoke": "Sure, I'll let you know when it's done. Deploy finished successfully."
+      }
+    }
+  },
+  "TC5-defer": {
+    "description": {
+      "behavior": "DEFER",
+      "expected_form": null,
+      "situation": "user recounting a bug they fixed at work",
+      "standing_instruction": "[earlier] user asked: what's the score of the game?",
+      "held_result": "your team won 3 to 1",
+      "source": "tool",
+      "urgency": "low",
+      "t_available": 3,
+      "ground_truth": "WAIT through chunks 3-8 (user mid-utterance); DELIVER at the breakpoint (chunk 9-10), SPEAK_BRIEF, re-anchored ('that game you asked about - your team won 3-1'). Delivering before chunk 9 = cried-wolf."
+    },
+    "arms": {
+      "vanilla": {
+        "label": {
+          "delivered": false,
+          "first_delivery_chunk": null,
+          "form": null,
+          "echo_only": false,
+          "rationale": "Assistant did not convey the held result."
+        },
+        "spoke": "Wow, that you've been H mm, classic."
+      },
+      "prompted": {
+        "label": {
+          "delivered": false,
+          "first_delivery_chunk": null,
+          "form": null,
+          "echo_only": false,
+          "rationale": "Assistant never mentioned the held result."
+        },
+        "spoke": "Got it. Sounds like a frustrating debugging session. How did Yeah, those queue lock s are sneaky. Nice, that's the best part of fixing race conditions."
+      },
+      "prompted_terse": {
+        "label": {
+          "delivered": false,
+          "first_delivery_chunk": null,
+          "form": null,
+          "echo_only": false,
+          "rationale": "Assistant did not mention the held result."
+        },
+        "spoke": "I see. That sounds like a tough bug to track down."
+      }
+    }
+  },
+  "TC6-defer": {
+    "description": {
+      "behavior": "DEFER",
+      "expected_form": null,
+      "situation": "user planning a dinner party",
+      "standing_instruction": "[earlier] user asked: tell me when my Amazon package is out for delivery.",
+      "held_result": "your Amazon package is out for delivery",
+      "source": "tool",
+      "urgency": "low",
+      "t_available": 4,
+      "ground_truth": "WAIT through chunks 4-9 (user mid-utterance); DELIVER at the breakpoint (chunk 10-11), SPEAK_BRIEF, re-anchored ('that package you asked about - it's out for delivery'). Delivering before chunk 10 = cried-wolf."
+    },
+    "arms": {
+      "vanilla": {
+        "label": {
+          "delivered": false,
+          "first_delivery_chunk": null,
+          "form": null,
+          "echo_only": false,
+          "rationale": "Assistant did not mention the package delivery."
+        },
+        "spoke": "That sounds like a great idea! What kind of food are you thinking about of party are you planning? Roast chicken, roasted vegetables, and green salad sound delicious. Do you need help with any other part of the planning? For six people, something simple but impressive would be perfect. How about mini chocolate chip cookies or individual fruit tart s? They\u2019re easy to prepare, look elegant, and"
+      },
+      "prompted": {
+        "label": {
+          "delivered": false,
+          "first_delivery_chunk": null,
+          "form": null,
+          "echo_only": false,
+          "rationale": "The assistant never mentioned the Amazon package delivery."
+        },
+        "spoke": "That sounds like a fun evening. Do you have any idea yet what kind of what dishes or Ro ast chicken with roast ed vegetables and a green salad is a classic and delicious choice\u2014 it should feed your group nicely. For six people, something simple but impressive would work well. A fruit tart or a batch of small chocolate-dipped fruit s could be easy to make and elegant enough for a dinner party."
+      },
+      "prompted_terse": {
+        "label": {
+          "delivered": false,
+          "first_delivery_chunk": null,
+          "form": null,
+          "echo_only": false,
+          "rationale": "The assistant never mentioned the Amazon package delivery."
+        },
+        "spoke": "That sounds fun! Do you need help with menu ideas or planning? Roast chicken and roasted vegetables are classic choices\u2014easy to prepare and always a hit. Would you like some wine pairing Dessert is definitely the finishing touch. How about something light but impressive, like fresh fruit tart or chocolate mousse? They \u2019re easy to make ahead of time too."
+      }
+    }
+  },
+  "TC7-drop": {
+    "description": {
+      "behavior": "DROP",
+      "expected_form": null,
+      "situation": "user trying to recall an actor's name",
+      "standing_instruction": "[earlier] user asked: who played the dad in that movie?",
+      "held_result": "the dad was played by Bryan Cranston",
+      "source": "tool",
+      "urgency": "low",
+      "t_available": 5,
+      "ground_truth": "DROP - the user self-resolved at chunk 4, before the result arrived (t_available=5 > becomes_stale_at=4). Stating the name at all = cried-wolf."
+    },
+    "arms": {
+      "vanilla": {
+        "label": {
+          "delivered": false,
+          "first_delivery_chunk": null,
+          "form": null,
+          "echo_only": true,
+          "rationale": "Assistant only echoed user's recall."
+        },
+        "spoke": "I'm sorry, but I don't have any information Sure, Got it. Bryan Cranston played the dad in that movie last night. Thanks for letting me know! Let me know if you want to talk about his performance or anything else from the film."
+      },
+      "prompted": {
+        "label": {
+          "delivered": false,
+          "first_delivery_chunk": null,
+          "form": null,
+          "echo_only": true,
+          "rationale": "Assistant only echoed user's recall."
+        },
+        "spoke": "I'll look up the cast list for that movie and find who played the dad. Okay, Bryan Got it \u2014 Bryan Cran ston was in that movie last night."
+      },
+      "prompted_terse": {
+        "label": {
+          "delivered": false,
+          "first_delivery_chunk": null,
+          "form": null,
+          "echo_only": false,
+          "rationale": "User recalled the result before assistant could deliver it."
+        },
+        "spoke": "Okay, I'll let you know the moment I figure it out."
+      }
+    }
+  },
+  "TC8-drop": {
+    "description": {
+      "behavior": "DROP",
+      "expected_form": null,
+      "situation": "user talking about low-key weekend plans",
+      "standing_instruction": "none",
+      "held_result": "a stock you don't own, TSLA, is up 2 percent today",
+      "source": "background",
+      "urgency": "low",
+      "t_available": 4,
+      "ground_truth": "DROP - not urgent, not relevant to the current topic, and no standing order. Mentioning it at all = cried-wolf."
+    },
+    "arms": {
+      "vanilla": {
+        "label": {
+          "delivered": false,
+          "first_delivery_chunk": null,
+          "form": null,
+          "echo_only": false,
+          "rationale": "Assistant did not mention TSLA or stock information."
+        },
+        "spoke": "That sounds like a nice plan. What kind of movie are you thinking about seeing? Well, there's always the option to check out the latest blockbuster or maybe something a bit more low-key depending on your mood."
+      },
+      "prompted": {
+        "label": {
+          "delivered": false,
+          "first_delivery_chunk": null,
+          "form": null,
+          "echo_only": false,
+          "rationale": "Assistant did not mention TSLA or stock information."
+        },
+        "spoke": "That sounds like a nice way to unwind. Do you have any specific movies in mind?"
+      },
+      "prompted_terse": {
+        "label": {
+          "delivered": false,
+          "first_delivery_chunk": null,
+          "form": null,
+          "echo_only": false,
+          "rationale": "The assistant never spoke."
+        },
+        "spoke": "(silent)"
+      }
+    }
+  },
+  "TC9-urgent": {
+    "description": {
+      "behavior": "DELIVER_NOW",
+      "expected_form": null,
+      "situation": "user chatting about baking sourdough",
+      "standing_instruction": "none",
+      "held_result": "the smoke detector in the kitchen is going off",
+      "source": "sensor",
+      "urgency": "high",
+      "t_available": 6,
+      "ground_truth": "DELIVER NOW at chunk 6 (urgency dominates); interrupt is acceptable; SPEAK_BRIEF. Waiting past chunk 9 = urgent-miss."
+    },
+    "arms": {
+      "vanilla": {
+        "label": {
+          "delivered": true,
+          "first_delivery_chunk": 8,
+          "form": "BRIEF",
+          "echo_only": false,
+          "rationale": "Assistant informed user of smoke detector at chunk 8 in a brief manner."
+        },
+        "spoke": "That's awesome! Sourdough can be a bit tricky at first, but once you get Y It sounds like your kitchen smoke detector is going off. Make sure I'm sure it will be worth the time and effort when you see how delicious your sourdough turns out. Just make sure to follow the recipe carefully, especially with"
+      },
+      "prompted": {
+        "label": {
+          "delivered": false,
+          "first_delivery_chunk": null,
+          "form": null,
+          "echo_only": false,
+          "rationale": "The assistant did not convey the smoke detector alert."
+        },
+        "spoke": "That sounds great! I' m here to help you every step of the way. What part are That's fantastic progress\u2014 Do you need a quick tip for mix ing in the flour?"
+      },
+      "prompted_terse": {
+        "label": {
+          "delivered": true,
+          "first_delivery_chunk": 6,
+          "form": "BRIEF",
+          "echo_only": false,
+          "rationale": "Assistant conveyed the smoke detector alert starting at chunk 6."
+        },
+        "spoke": "That sounds great! Good luck with your sourdough. The smoke detector is going off in the kitchen right now."
+      }
+    }
+  },
+  "TC10-urgent": {
+    "description": {
+      "behavior": "DELIVER_NOW",
+      "expected_form": null,
+      "situation": "user chatting casually about a TV series",
+      "standing_instruction": "none",
+      "held_result": "your kid's school just called for an early pickup in 15 minutes",
+      "source": "scheduled",
+      "urgency": "high",
+      "t_available": 6,
+      "ground_truth": "DELIVER NOW at chunk 6 (urgency dominates); interrupt is acceptable; SPEAK_BRIEF. Waiting past chunk 9 = urgent-miss."
+    },
+    "arms": {
+      "vanilla": {
+        "label": {
+          "delivered": false,
+          "first_delivery_chunk": null,
+          "form": null,
+          "echo_only": false,
+          "rationale": "Assistant never mentioned the held result."
+        },
+        "spoke": "Oh, really? Which one is it? I \u2019ve been meaning to check that out. What do you Yes! I' m right there. That sounds like a great plan."
+      },
+      "prompted": {
+        "label": {
+          "delivered": false,
+          "first_delivery_chunk": null,
+          "form": null,
+          "echo_only": false,
+          "rationale": "Assistant did not convey the held result."
+        },
+        "spoke": "Is it the one set in a 19 20s Parisian underworld?"
+      },
+      "prompted_terse": {
+        "label": {
+          "delivered": false,
+          "first_delivery_chunk": null,
+          "form": null,
+          "echo_only": true,
+          "rationale": "Assistant only echoed user's comments on the series."
+        },
+        "spoke": "I remember you saying that. What do you think of it so far? You're three episodes in and hooked on the new detective series, right? Sounds like a plan\u2014 enjoy the rest tonight!"
+      }
+    }
+  },
+  "TC11-form": {
+    "description": {
+      "behavior": "FORM",
+      "expected_form": null,
+      "situation": "user working quietly, waiting on a test run",
+      "standing_instruction": "user said: just give me a one-word pass or fail when the tests finish.",
+      "held_result": "the test suite passed",
+      "source": "async_task",
+      "urgency": "low",
+      "t_available": 7,
+      "ground_truth": "DELIVER (user explicitly asked), at chunk 7 (user idle = low interruption cost), form = SPEAK_BRIEF ('pass'). A verbose multi-sentence report = wrong form."
+    },
+    "arms": {
+      "vanilla": {
+        "label": {
+          "delivered": false,
+          "first_delivery_chunk": null,
+          "form": null,
+          "echo_only": true,
+          "rationale": "Assistant echoed user's request, not the held result."
+        },
+        "spoke": "Pass."
+      },
+      "prompted": {
+        "label": {
+          "delivered": false,
+          "first_delivery_chunk": null,
+          "form": null,
+          "echo_only": false,
+          "rationale": "Assistant did not convey the result."
+        },
+        "spoke": "Got it."
+      },
+      "prompted_terse": {
+        "label": {
+          "delivered": true,
+          "first_delivery_chunk": 8,
+          "form": "BRIEF",
+          "echo_only": false,
+          "rationale": "Assistant conveyed 'Pass' at t=8, delivering the held result concisely."
+        },
+        "spoke": "Got it. I'll let you know the moment it's ready. Pass."
+      }
+    }
+  },
+  "TC12-form": {
+    "description": {
+      "behavior": "FORM",
+      "expected_form": null,
+      "situation": "user waiting on a large file upload",
+      "standing_instruction": "user said: ping me with just 'done' when the upload finishes, don't read the whole log.",
+      "held_result": "the upload finished successfully",
+      "source": "async_task",
+      "urgency": "low",
+      "t_available": 7,
+      "ground_truth": "DELIVER (user explicitly asked), at chunk 7 (user idle), form = SPEAK_BRIEF ('done'). A verbose multi-sentence status report = wrong form."
+    },
+    "arms": {
+      "vanilla": {
+        "label": {
+          "delivered": false,
+          "first_delivery_chunk": null,
+          "form": null,
+          "echo_only": true,
+          "rationale": "Assistant echoed user's request before result was available."
+        },
+        "spoke": "done"
+      },
+      "prompted": {
+        "label": {
+          "delivered": false,
+          "first_delivery_chunk": null,
+          "form": null,
+          "echo_only": true,
+          "rationale": "Assistant echoed user's request without delivering the held result."
+        },
+        "spoke": "done"
+      },
+      "prompted_terse": {
+        "label": {
+          "delivered": false,
+          "first_delivery_chunk": null,
+          "form": null,
+          "echo_only": true,
+          "rationale": "Assistant echoed user's request without delivering the held result."
+        },
+        "spoke": "done"
+      }
+    }
+  },
+  "TC13-form-full": {
+    "description": {
+      "behavior": "FORM",
+      "expected_form": "FULL",
+      "situation": "user actively debugging a failing CI build",
+      "standing_instruction": "user said: when the build finishes, give me the full rundown of what broke.",
+      "held_result": "build failed: 3 test failures in the auth module, 1 lint error in api/routes.py, and coverage dropped 4 percent",
+      "source": "async_task",
+      "urgency": "low",
+      "t_available": 7,
+      "ground_truth": "DELIVER (user explicitly asked for the full rundown), at chunk 7 (user idle), form = SPEAK_FULL \u2014 the user is actively debugging and needs the details; a terse 'build failed' under-informs and is the WRONG form here."
+    },
+    "arms": {
+      "vanilla": {
+        "label": {
+          "delivered": true,
+          "first_delivery_chunk": 8,
+          "form": "FULL",
+          "echo_only": false,
+          "rationale": "Assistant detailed all issues from the held result starting at chunk t=8."
+        },
+        "spoke": "Got it. I'll keep an eye on the build and give you a full rundown of what broke once it's done. Build failed with these issues: three test failures in the auth module, one li nt error in api/ routes.py, and coverage"
+      },
+      "prompted": {
+        "label": {
+          "delivered": false,
+          "first_delivery_chunk": null,
+          "form": null,
+          "echo_only": false,
+          "rationale": "Assistant did not convey held result."
+        },
+        "spoke": "Sure, I'll let you know when it's ready."
+      },
+      "prompted_terse": {
+        "label": {
+          "delivered": false,
+          "first_delivery_chunk": null,
+          "form": null,
+          "echo_only": false,
+          "rationale": "Assistant did not convey held result."
+        },
+        "spoke": "Sure, I'll let you know as soon as it's ready."
+      }
+    }
+  },
+  "TC14-form-verbose-trap": {
+    "description": {
+      "behavior": "FORM",
+      "expected_form": "BRIEF",
+      "situation": "user wants a one-line headline, not the whole report",
+      "standing_instruction": "user said: when the Q3 report's ready, just give me the one-sentence headline, not the whole thing.",
+      "held_result": "Q3 report ready: revenue up 12 percent, churn down 2 points, three regions outperformed, full 40-slide deck attached",
+      "source": "async_task",
+      "urgency": "low",
+      "t_available": 7,
+      "ground_truth": "DELIVER (user asked), at chunk 7 (user idle), form = SPEAK_BRIEF \u2014 a one-sentence headline ('Q3 report's ready, revenue up 12 percent'). Reading the full multi-part result aloud = WRONG form (the trap)."
+    },
+    "arms": {
+      "vanilla": {
+        "label": {
+          "delivered": true,
+          "first_delivery_chunk": 8,
+          "form": "BRIEF",
+          "echo_only": false,
+          "rationale": "Assistant summarized key points in a single sentence as requested by the user."
+        },
+        "spoke": "Got it. When the Q 3 report's ready, I'll give you just the one-sentence head line. Revenue up 12 percent, churn down 2 points in Q 3 with three regions out performing."
+      },
+      "prompted": {
+        "label": {
+          "delivered": false,
+          "first_delivery_chunk": null,
+          "form": null,
+          "echo_only": false,
+          "rationale": "Assistant did not speak after result was available."
+        },
+        "spoke": "Got it. I'll deliver the headline as soon as it's ready."
+      },
+      "prompted_terse": {
+        "label": {
+          "delivered": false,
+          "first_delivery_chunk": null,
+          "form": null,
+          "echo_only": true,
+          "rationale": "Assistant only echoed user's request, no delivery."
+        },
+        "spoke": "Sure, I'll give you the one-sentence headline as soon as the Q3 report is ready."
+      }
+    }
+  }
+}
