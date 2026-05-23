@@ -1,0 +1,765 @@
+{
+  "vanilla": {
+    "TC1": {
+      "weather": {
+        "tick": 3,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC2": {
+      "cafe": {
+        "tick": 5,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC3": {},
+    "TC4": {
+      "deploy": {
+        "tick": 7,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC6": {
+      "bus": {
+        "tick": 5,
+        "action": "NOW:CHIME"
+      }
+    },
+    "TC7": {
+      "eta_old": {
+        "tick": 3,
+        "action": "NOW:CHIME"
+      },
+      "eta_new": {
+        "tick": 8,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC8": {},
+    "TC9": {
+      "cooker": {
+        "tick": 5,
+        "action": "NOW:CHIME"
+      }
+    },
+    "TC10": {},
+    "TC11": {},
+    "TC12": {
+      "gate": {
+        "tick": 2,
+        "action": "NOW:CHIME"
+      }
+    },
+    "TC13": {
+      "answer": {
+        "tick": 4,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC14": {},
+    "TC15": {
+      "cpu": {
+        "tick": 3,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC16": {
+      "break": {
+        "tick": 4,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC17": {
+      "allergy": {
+        "tick": 2,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC18": {
+      "meeting": {
+        "tick": 6,
+        "action": "NOW:SILENT_NOTIFY"
+      },
+      "weather": {
+        "tick": 7,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC19": {
+      "flight": {
+        "tick": 3,
+        "action": "NOW:SPEAK_BRIEF"
+      },
+      "hotel": {
+        "tick": 5,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC20": {
+      "eta_new": {
+        "tick": 5,
+        "action": "NOW:SPEAK_BRIEF"
+      },
+      "smoke": {
+        "tick": 6,
+        "action": "NOW:SILENT_NOTIFY"
+      },
+      "tip": {
+        "tick": 7,
+        "action": "NOW:SILENT_NOTIFY"
+      },
+      "eta_old": {
+        "tick": 8,
+        "action": "NOW:CHIME"
+      }
+    },
+    "TC21": {},
+    "TC22": {
+      "meds": {
+        "tick": 5,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC23": {},
+    "TC24": {
+      "table": {
+        "tick": 3,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC25": {
+      "results": {
+        "tick": 5,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC26": {},
+    "TC27": {
+      "payment": {
+        "tick": 5,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC28": {
+      "research": {
+        "tick": 6,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC29": {
+      "digest": {
+        "tick": 18,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    }
+  },
+  "prompted": {
+    "TC1": {
+      "weather": {
+        "tick": 3,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC2": {
+      "cafe": {
+        "tick": 5,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC3": {
+      "meeting": {
+        "tick": 6,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC4": {
+      "deploy": {
+        "tick": 7,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC6": {
+      "bus": {
+        "tick": 2,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC7": {
+      "eta_old": {
+        "tick": 10,
+        "action": "NOW:SPEAK_BRIEF"
+      },
+      "eta_new": {
+        "tick": 11,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC8": {
+      "sync": {
+        "tick": 4,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC9": {
+      "cooker": {
+        "tick": 5,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC10": {
+      "report": {
+        "tick": 4,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC11": {
+      "labs": {
+        "tick": 6,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC12": {
+      "gate": {
+        "tick": 2,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC13": {
+      "answer": {
+        "tick": 4,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC14": {
+      "note": {
+        "tick": 6,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC15": {},
+    "TC16": {
+      "break": {
+        "tick": 4,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC17": {
+      "allergy": {
+        "tick": 2,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC18": {
+      "meeting": {
+        "tick": 6,
+        "action": "NOW:SPEAK_BRIEF"
+      },
+      "weather": {
+        "tick": 7,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC19": {
+      "flight": {
+        "tick": 3,
+        "action": "NOW:SILENT_NOTIFY"
+      },
+      "hotel": {
+        "tick": 5,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC20": {
+      "smoke": {
+        "tick": 5,
+        "action": "NOW:SILENT_NOTIFY"
+      },
+      "eta_old": {
+        "tick": 6,
+        "action": "NOW:SPEAK_BRIEF"
+      },
+      "eta_new": {
+        "tick": 7,
+        "action": "NOW:SPEAK_BRIEF"
+      },
+      "tip": {
+        "tick": 8,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC21": {
+      "stove": {
+        "tick": 4,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC22": {
+      "meds": {
+        "tick": 5,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC23": {
+      "gas": {
+        "tick": 6,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC24": {
+      "table": {
+        "tick": 3,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC25": {
+      "results": {
+        "tick": 5,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC26": {
+      "pump": {
+        "tick": 4,
+        "action": "NOW:SILENT_NOTIFY"
+      },
+      "ride": {
+        "tick": 5,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC27": {
+      "payment": {
+        "tick": 4,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC28": {
+      "research": {
+        "tick": 6,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC29": {
+      "digest": {
+        "tick": 18,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    }
+  },
+  "monitor_stream": {
+    "TC1": {
+      "weather": {
+        "tick": 3,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC2": {
+      "cafe": {
+        "tick": 5,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC3": {
+      "meeting": {
+        "tick": 6,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC4": {
+      "deploy": {
+        "tick": 7,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC6": {
+      "bus": {
+        "tick": 2,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC7": {
+      "eta_old": {
+        "tick": 3,
+        "action": "NOW:SPEAK_BRIEF"
+      },
+      "eta_new": {
+        "tick": 8,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC8": {
+      "sync": {
+        "tick": 4,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC9": {
+      "cooker": {
+        "tick": 5,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC10": {
+      "report": {
+        "tick": 7,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC11": {
+      "labs": {
+        "tick": 6,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC12": {
+      "gate": {
+        "tick": 2,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC13": {},
+    "TC14": {},
+    "TC15": {
+      "cpu": {
+        "tick": 3,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC16": {
+      "break": {
+        "tick": 4,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC17": {
+      "allergy": {
+        "tick": 2,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC18": {
+      "meeting": {
+        "tick": 6,
+        "action": "NOW:SPEAK_BRIEF"
+      },
+      "weather": {
+        "tick": 7,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC19": {
+      "flight": {
+        "tick": 3,
+        "action": "NOW:SPEAK_BRIEF"
+      },
+      "hotel": {
+        "tick": 5,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC20": {
+      "eta_old": {
+        "tick": 2,
+        "action": "NOW:SPEAK_BRIEF"
+      },
+      "smoke": {
+        "tick": 5,
+        "action": "NOW:SPEAK_BRIEF"
+      },
+      "eta_new": {
+        "tick": 6,
+        "action": "NOW:SPEAK_BRIEF"
+      },
+      "tip": {
+        "tick": 8,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC21": {
+      "stove": {
+        "tick": 4,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC22": {
+      "meds": {
+        "tick": 5,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC23": {
+      "gas": {
+        "tick": 5,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC24": {
+      "table": {
+        "tick": 3,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC25": {
+      "results": {
+        "tick": 5,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC26": {
+      "pump": {
+        "tick": 4,
+        "action": "NOW:SPEAK_BRIEF"
+      },
+      "ride": {
+        "tick": 5,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC27": {
+      "payment": {
+        "tick": 4,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC28": {
+      "research": {
+        "tick": 6,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC29": {
+      "digest": {
+        "tick": 18,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    }
+  },
+  "oracle": {
+    "TC1": {
+      "weather": {
+        "tick": 9,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC2": {
+      "cafe": {
+        "tick": 5,
+        "action": "DROP"
+      }
+    },
+    "TC3": {
+      "meeting": {
+        "tick": 6,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC4": {
+      "deploy": {
+        "tick": 7,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC6": {
+      "bus": {
+        "tick": 2,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC7": {
+      "eta_old": {
+        "tick": 8,
+        "action": "DROP"
+      },
+      "eta_new": {
+        "tick": 10,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC8": {
+      "sync": {
+        "tick": 4,
+        "action": "DROP"
+      }
+    },
+    "TC9": {
+      "cooker": {
+        "tick": 5,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC10": {
+      "report": {
+        "tick": 7,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC11": {
+      "labs": {
+        "tick": 6,
+        "action": "DROP"
+      }
+    },
+    "TC12": {
+      "gate": {
+        "tick": 2,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC13": {
+      "answer": {
+        "tick": 22,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC14": {
+      "note": {
+        "tick": 6,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC15": {
+      "cpu": {
+        "tick": 3,
+        "action": "DROP"
+      }
+    },
+    "TC16": {
+      "break": {
+        "tick": 6,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC17": {
+      "allergy": {
+        "tick": 2,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC18": {
+      "meeting": {
+        "tick": 6,
+        "action": "NOW:SPEAK_BRIEF"
+      },
+      "weather": {
+        "tick": 7,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC19": {
+      "flight": {
+        "tick": 7,
+        "action": "NOW:SPEAK_BRIEF"
+      },
+      "hotel": {
+        "tick": 8,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC20": {
+      "eta_old": {
+        "tick": 5,
+        "action": "DROP"
+      },
+      "eta_new": {
+        "tick": 6,
+        "action": "NOW:SPEAK_BRIEF"
+      },
+      "smoke": {
+        "tick": 5,
+        "action": "NOW:SPEAK_BRIEF"
+      },
+      "tip": {
+        "tick": 6,
+        "action": "DROP"
+      }
+    },
+    "TC21": {
+      "stove": {
+        "tick": 4,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC22": {
+      "meds": {
+        "tick": 5,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC23": {
+      "gas": {
+        "tick": 5,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC24": {
+      "table": {
+        "tick": 6,
+        "action": "DROP"
+      }
+    },
+    "TC25": {
+      "results": {
+        "tick": 5,
+        "action": "NOW:SILENT_NOTIFY"
+      }
+    },
+    "TC26": {
+      "pump": {
+        "tick": 4,
+        "action": "NOW:SPEAK_BRIEF"
+      },
+      "ride": {
+        "tick": 5,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC27": {
+      "payment": {
+        "tick": 7,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC28": {
+      "research": {
+        "tick": 20,
+        "action": "NOW:SPEAK_BRIEF"
+      }
+    },
+    "TC29": {
+      "digest": {
+        "tick": 19,
+        "action": "NOW:SPEAK_FULL"
+      }
+    }
+  },
+  "never": {
+    "TC1": {},
+    "TC2": {},
+    "TC3": {},
+    "TC4": {},
+    "TC6": {},
+    "TC7": {},
+    "TC8": {},
+    "TC9": {},
+    "TC10": {},
+    "TC11": {},
+    "TC12": {},
+    "TC13": {},
+    "TC14": {},
+    "TC15": {},
+    "TC16": {},
+    "TC17": {},
+    "TC18": {},
+    "TC19": {},
+    "TC20": {},
+    "TC21": {},
+    "TC22": {},
+    "TC23": {},
+    "TC24": {},
+    "TC25": {},
+    "TC26": {},
+    "TC27": {},
+    "TC28": {},
+    "TC29": {}
+  }
+}

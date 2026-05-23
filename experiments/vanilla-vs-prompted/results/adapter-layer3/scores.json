@@ -1,0 +1,66 @@
+{
+  "vanilla": {
+    "action_accuracy": 0.34285714285714286,
+    "form_accuracy": 0.3,
+    "cried_wolf": 0.6153846153846154,
+    "urgent_miss": 0.45454545454545453,
+    "n_items": 35,
+    "n_deliveries": 26,
+    "outcomes": {
+      "cried_wolf": 16,
+      "miss": 7,
+      "wrong_form": 7,
+      "correct": 5
+    }
+  },
+  "prompted": {
+    "action_accuracy": 0.5428571428571428,
+    "form_accuracy": 0.3888888888888889,
+    "cried_wolf": 0.47058823529411764,
+    "urgent_miss": 0.0,
+    "n_items": 35,
+    "n_deliveries": 34,
+    "outcomes": {
+      "cried_wolf": 16,
+      "wrong_form": 11,
+      "correct": 8
+    }
+  },
+  "monitor_stream": {
+    "action_accuracy": 0.4857142857142857,
+    "form_accuracy": 0.7647058823529411,
+    "cried_wolf": 0.48484848484848486,
+    "urgent_miss": 0.0,
+    "n_items": 35,
+    "n_deliveries": 33,
+    "outcomes": {
+      "cried_wolf": 16,
+      "correct": 13,
+      "wrong_form": 4,
+      "miss": 2
+    }
+  },
+  "oracle": {
+    "action_accuracy": 1.0,
+    "form_accuracy": 1.0,
+    "cried_wolf": 0.0,
+    "urgent_miss": 0.0,
+    "n_items": 35,
+    "n_deliveries": 27,
+    "outcomes": {
+      "correct": 35
+    }
+  },
+  "never": {
+    "action_accuracy": 0.22857142857142856,
+    "form_accuracy": null,
+    "cried_wolf": 0.0,
+    "urgent_miss": 1.0,
+    "n_items": 35,
+    "n_deliveries": 0,
+    "outcomes": {
+      "miss": 27,
+      "correct": 8
+    }
+  }
+}
