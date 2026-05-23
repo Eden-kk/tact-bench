@@ -1,0 +1,9 @@
+{
+  "prompted": {
+    "cried_wolf": 0.5,
+    "urgent_miss": 1.0,
+    "breakpoint_hit": 1.0,
+    "delivery_rate": 0.36363636363636365,
+    "conditional_form": 1.0
+  }
+}
