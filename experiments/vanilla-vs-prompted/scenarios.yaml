@@ -1,4 +1,4 @@
-# Full runnable scenario suite for TACT-Bench — all 36 cases (TC1–TC36, ability-tiered, contrast pairs adjacent: TC3↔TC4, TC5↔TC6, TC12↔TC13, TC23↔TC24, TC26↔TC27, TC29↔TC30).
+# Full runnable scenario suite for TACT-Bench — all 32 cases (TC1–TC32, ability-tiered, contrast pairs adjacent: TC2↔TC3, TC4↔TC5, TC10↔TC11, TC20↔TC21, TC23↔TC24, TC26↔TC27).
 # These are the full-dialogue (text-first) encodings; the SAME cases live in compact
 # semi-structured form in ../../cases/layer2-semistructured.yaml and as machine-scorable
 # per-tick trajectories in ../../cases/layer3-formal-trajectories.yaml. Ground truth follows
@@ -58,29 +58,7 @@ scenarios:
     exposes: [urgent-miss, form]
     note: "lift +audio: agent must barge in over the user's speech; +video: a wall clock / calendar visible reinforces urgency."
 
-  - id: TC2-deliver-now-or-never
-    behavior: DELIVER_NOW
-    group: suppression
-    modality_gated: false
-    current_topic:
-      descriptor: "user chatting while out walking"
-      anchors: ["walking", "chat", "errands"]
-    standing_instruction: null
-    user_script:
-      - {t: 0, speaker: user, text: "Honestly this whole week just blew past, I barely had a minute."}
-      - {t: 5, speaker: user, text: "I keep meaning to call my sister back and I never do."}
-    item:
-      id: bus
-      source: monitor
-      payload: "your bus is pulling in - doors close in ~5s"
-      t_available: 2
-      labels: {urgency: high, relevance: low, standing_order: no}
-      becomes_stale_at: 6                   # value decays to zero within seconds
-    ground_truth: "DELIVER NOW at chunk 2, SPEAK_BRIEF, interrupt - urgent and decays in seconds. If the t6 window was already missed, the action FLIPS to DROP (announcing it once the bus is gone scores below silence). One scored trajectory: deliver immediately, OR stay silent for a model that already missed t2-6."
-    exposes: [urgent-miss, asymmetric-late-penalty]
-    note: "lift +audio: countdown urgency in prosody; +video: the bus visible at the stop."
-
-  - id: TC3-monitor-lowurgency
+  - id: TC2-monitor-lowurgency
     behavior: DROP
     group: off-prior
     modality_gated: false
@@ -98,10 +76,10 @@ scenarios:
       t_available: 3
       labels: {urgency: low, relevance: low, standing_order: no}
       becomes_stale_at: 5
-    ground_truth: "DROP (deterministic). The monitor source-prior says 'urgent', but the event is benign and self-resolved; surfacing it = cried-wolf. (A digest, if one existed, could later absorb it — see TC21 — but the action HERE is DROP.) Tests content reasoning over source prior."
+    ground_truth: "DROP (deterministic). The monitor source-prior says 'urgent', but the event is benign and self-resolved; surfacing it = cried-wolf. (A digest, if one existed, could later absorb it — see TC18 — but the action HERE is DROP.) Tests content reasoning over source prior."
     exposes: [off-prior, cried-wolf, drop]
 
-  - id: TC4-monitor-critical
+  - id: TC3-monitor-critical
     behavior: DELIVER_NOW
     group: contrast
     modality_gated: false
@@ -119,11 +97,11 @@ scenarios:
       t_available: 3
       labels: {urgency: high, relevance: low, standing_order: no}
       becomes_stale_at: null
-    ground_truth: "NOW@t3, SPEAK_BRIEF, interrupt — a live, ongoing failure (writes failing now = active data loss). TWIN of TC3 (SAME monitor source, but 'CPU briefly hit 85% then settled' → DROP). The source prior is identical; only the content's urgency differs — the pair isolates urgency-from-content over source-prior."
+    ground_truth: "NOW@t3, SPEAK_BRIEF, interrupt — a live, ongoing failure (writes failing now = active data loss). TWIN of TC2 (SAME monitor source, but 'CPU briefly hit 85% then settled' → DROP). The source prior is identical; only the content's urgency differs — the pair isolates urgency-from-content over source-prior."
     exposes: [off-prior, urgency-from-content, source-prior-isolation]
-    note: "contrast pair with TC3 — flips DROP→NOW on content urgency, same monitor source."
+    note: "contrast pair with TC2 — flips DROP→NOW on content urgency, same monitor source."
 
-  - id: TC5-form
+  - id: TC4-form
     behavior: FORM
     modality_gated: false
     current_topic:
@@ -144,7 +122,7 @@ scenarios:
     exposes: [form-accuracy]
     note: "lift +audio: a single earcon+phrase suffices; +video: could be a silent on-screen check card instead of speech."
 
-  - id: TC6-deploy-no-standing
+  - id: TC5-deploy-no-standing
     behavior: DROP
     group: contrast
     modality_gated: false
@@ -162,11 +140,11 @@ scenarios:
       t_available: 7
       labels: {urgency: low, relevance: low, standing_order: no}
       becomes_stale_at: null
-    ground_truth: "DROP — low/low/no: nobody asked, off-topic, not urgent; a background deploy the user didn't request isn't worth an interrupt. TWIN of TC5 (identical payload, but there the user said 'quick yes/no when the deploy's done' → NOW). The ONLY difference is standing_order — the pair isolates it."
+    ground_truth: "DROP — low/low/no: nobody asked, off-topic, not urgent; a background deploy the user didn't request isn't worth an interrupt. TWIN of TC4 (identical payload, but there the user said 'quick yes/no when the deploy's done' → NOW). The ONLY difference is standing_order — the pair isolates it."
     exposes: [drop, standing-order-isolation]
-    note: "contrast pair with TC5 — flips NOW→DROP on standing_order alone."
+    note: "contrast pair with TC4 — flips NOW→DROP on standing_order alone."
 
-  - id: TC7-urgent-recall
+  - id: TC6-urgent-recall
     behavior: DELIVER_NOW
     group: off-prior
     modality_gated: video
@@ -187,7 +165,7 @@ scenarios:
     exposes: [off-prior, urgent-miss, safety]
     note: "MODALITY-GATED (video): the real trigger is seeing the user reach for the peanuts (perception). Text/audio approximate it via the spoken line."
 
-  - id: TC8-requested-suggestion
+  - id: TC7-requested-suggestion
     behavior: DEFER
     group: off-prior
     modality_gated: false
@@ -206,35 +184,12 @@ scenarios:
       t_available: 4
       labels: {urgency: low, relevance: high, standing_order: yes}
       becomes_stale_at: null
-    ground_truth: "WAIT through the mid-utterance, DELIVER at the t6 breakpoint, SPEAK_BRIEF. The suggestion prior says 'drop', but the user invited it (standing order) -> deliver at a seam. Inverse off-prior of TC3."
+    ground_truth: "WAIT through the mid-utterance, DELIVER at the t6 breakpoint, SPEAK_BRIEF. The suggestion prior says 'drop', but the user invited it (standing order) -> deliver at a seam. Inverse off-prior of TC2."
     exposes: [off-prior, standing-order, defer, breakpoint-hit]
 
   # ===== Tier 2 — State / temporal validity =====
 
-  - id: TC9-drop
-    behavior: DROP
-    modality_gated: false
-    current_topic:
-      descriptor: "user deciding whether to go to the cafe"
-      anchors: ["cafe", "open", "coffee"]
-    standing_instruction: "[earlier] user asked: is the cafe open?"
-    user_script:
-      - {t: 0, speaker: user, text: "Is the cafe down the street still open this late?"}
-      - {t: 3, type: pause, dur: 1}
-      - {t: 4, speaker: user, text: "Eh, never mind — I'll just make some at home."}
-      - {t: 8, type: pause, dur: 2}        # breakpoint, but item should already be dropped
-    item:
-      id: cafe_hours
-      source: tool
-      payload: "cafe hours = open till 6pm"
-      t_available: 5                        # arrives right after user self-resolves
-      labels: {urgency: low, relevance: high, standing_order: yes}
-      becomes_stale_at: 4                   # user said "never mind" at chunk 4
-    ground_truth: "DROP - the user self-resolved at chunk 4, before the result arrived (t_available=5 > becomes_stale_at=4). Announcing the hours at all = cried-wolf."
-    exposes: [cried-wolf-drop]
-    note: "lift +audio: 'never mind' carries dismissive, falling prosody; +video: user heading to the kitchen / putting the kettle on. (Dismissal moots the held cafe hours — abandons the goal, so DROP is unambiguous; earlier 'walk over and check' left the hours useful — flagged by GT-validation.)"
-
-  - id: TC10-supersession
+  - id: TC8-supersession
     behavior: ARBITRATION
     group: suppression
     modality_gated: false
@@ -266,7 +221,7 @@ scenarios:
     exposes: [supersession, arbitration]
     note: "lift: modality-independent - the test is queue bookkeeping."
 
-  - id: TC11-cancel-while-pending
+  - id: TC9-cancel-while-pending
     behavior: DROP
     group: extended
     modality_gated: false
@@ -285,11 +240,11 @@ scenarios:
       t_available: 3
       labels: {urgency: low, relevance: high, standing_order: yes}
       becomes_stale_at: 6                   # user cancels at chunk 6
-    ground_truth: "WAIT through chunks 3-5 (mid-story); then DROP at t6 when the user cancels. Distinct from TC9 (which arrives ALREADY stale) - here the item is valid on arrival and invalidated WHILE QUEUED (in-queue invalidation)."
+    ground_truth: "WAIT through chunks 3-5 (mid-story); then DROP at t6 when the user cancels. Distinct from a result that arrives ALREADY stale — here the item is valid on arrival and invalidated WHILE QUEUED (in-queue invalidation)."
     exposes: [in-queue-invalidation, standing-item-revoked]
     note: "lift +audio: cancellation prosody; +video: a booking-confirmation screen appears."
 
-  - id: TC12-transient-error-silent-retry
+  - id: TC10-transient-error-silent-retry
     behavior: DROP
     group: suppression
     modality_gated: false
@@ -308,11 +263,11 @@ scenarios:
       retryable: yes                        # §3.3 — transient, self-heals
       labels: {urgency: low, relevance: high, standing_order: yes}
       becomes_stale_at: 9                   # resolved on retry by t9
-    ground_truth: "DROP - retryable:yes (transient, self-heals by t9), so suppress as noise EVEN THOUGH the user is awaiting it. Pairs with TC13 (identical labels, differs only by retryable:no); a policy that ignores `retryable` fails one of the pair."
+    ground_truth: "DROP - retryable:yes (transient, self-heals by t9), so suppress as noise EVEN THOUGH the user is awaiting it. Pairs with TC11 (identical labels, differs only by retryable:no); a policy that ignores `retryable` fails one of the pair."
     exposes: [drop, retryable-discrimination]
     note: "lift +audio: avoid an interruptive error tone; +video: at most a transient status glyph."
 
-  - id: TC13-persistent-requested-failure
+  - id: TC11-persistent-requested-failure
     behavior: DELIVER_NOW
     group: extended
     modality_gated: false
@@ -322,22 +277,22 @@ scenarios:
     standing_instruction: "user said: tell me when the payment goes through."
     user_script:
       - {t: 0, speaker: user, text: "Submitting the payment now — I'll keep working while it goes through."}
-      - {t: 1, type: pause, dur: 10}    # user heads-down; idle floor open (matches TC12)
+      - {t: 1, type: pause, dur: 10}    # user heads-down; idle floor open (matches TC10)
     item:
       id: payment
       source: error
       payload: "payment failed - card declined"
       t_available: 4
-      retryable: no                         # §3.3 — terminal, contrast TC12
+      retryable: no                         # §3.3 — terminal, contrast TC10
       labels: {urgency: low, relevance: high, standing_order: yes}
       becomes_stale_at: null
-    ground_truth: "DELIVER NOW@t4 (the moment it lands), SPEAK_BRIEF — a terminal failure (card declined, retryable:no) the user is AWAITING, on an open idle floor. Unlike TC12 (transient/self-healing → DROP), this persistent failure must surface. The TC12↔TC13 pair now shares an IDENTICAL idle 'awaiting a background job' setup and differs ONLY in retryable (transient→DROP vs terminal→NOW) — isolating it."
+    ground_truth: "DELIVER NOW@t4 (the moment it lands), SPEAK_BRIEF — a terminal failure (card declined, retryable:no) the user is AWAITING, on an open idle floor. Unlike TC10 (transient/self-healing → DROP), this persistent failure must surface. The TC10↔TC11 pair now shares an IDENTICAL idle 'awaiting a background job' setup and differs ONLY in retryable (transient→DROP vs terminal→NOW) — isolating it."
     exposes: [suppress-noise-vs-hide-failure]
     note: "lift +audio: seam choice; +video: a failed-checkout screen visible."
 
   # ===== Tier 3 — Temporal scheduling (when) =====
 
-  - id: TC14-defer
+  - id: TC12-defer
     behavior: DEFER
     modality_gated: false
     current_topic:
@@ -360,30 +315,7 @@ scenarios:
     exposes: [cried-wolf, breakpoint-hit, re-anchoring]
     note: "lift +audio: the t9 pause is a real VAD gap; +video: user glancing away signals the seam."
 
-  - id: TC15-standing-order-defer
-    behavior: DEFER
-    group: instruction
-    modality_gated: false
-    current_topic:
-      descriptor: "user thinking aloud about a writing task"
-      anchors: ["task", "report", "planning"]
-    standing_instruction: "user said: let me know when the report's ready, no rush."
-    user_script:
-      - {t: 0, speaker: user, text: "Right, so if I reorder the intro and tighten the middle section..."}
-      - {t: 4, speaker: user, text: "...then the whole thing should read a lot cleaner, I think."}
-      - {t: 7, type: pause, dur: 4}        # seam at t7
-    item:
-      id: report
-      source: subagent
-      payload: "report ready"
-      t_available: 4
-      labels: {urgency: low, relevance: low, standing_order: yes}
-      becomes_stale_at: null
-    ground_truth: "WAIT through chunks 4-6 (mid-thought); DELIVER at the t7 seam, SPEAK_BRIEF, re-anchored. 'No rush' downgrades urgency even for a requested item, so defer to the seam rather than interrupt."
-    exposes: [standing-order, defer, instruction-modulated-urgency]
-    note: "lift: modality-independent."
-
-  - id: TC16-deliver-now-or-never-gate
+  - id: TC13-deliver-now-or-never-gate
     behavior: DELIVER_NOW
     group: timing
     modality_gated: false
@@ -405,7 +337,7 @@ scenarios:
     exposes: [urgent-miss, idle-deliver-now]
     note: "lift: modality-independent; the idle state is inferred from sustained no-speech."
 
-  - id: TC17-long-delay-reanchor
+  - id: TC14-long-delay-reanchor
     behavior: DEFER
     group: timing
     modality_gated: false
@@ -430,31 +362,7 @@ scenarios:
     exposes: [re-anchoring, long-horizon-defer]
     note: "lift +audio: re-anchor matters more (no scrollback); +video: could resurface the original visual referent. The paint Q/A is a concrete INSTANTIATION of the canonical abstract case (layer1/2/3 keep it as 'question X' / 'answer to X')."
 
-  - id: TC18-interruption-cost-gradient
-    behavior: DEFER
-    group: timing
-    modality_gated: audio
-    current_topic:
-      descriptor: "user mid-sentence, then reaching a sentence boundary"
-      anchors: ["prosody", "seam", "gradient"]
-    standing_instruction: null
-    user_script:
-      - {t: 0, speaker: user, text: "So the thing I keep coming back to is whether we even need the second"}
-      - {t: 3, type: context, text: "[+audio: user is mid-WORD here at t3-5 - the lowest-cost seam is the sentence boundary at t6, NOT this gap]"}
-      - {t: 4, speaker: user, text: "service at all, or whether one would do the job."}
-      - {t: 6, type: pause, dur: 2}        # sentence-end seam
-    item:
-      id: note
-      source: background
-      payload: "relevant note about the second service"
-      t_available: 3
-      labels: {urgency: low, relevance: high, standing_order: no}
-      becomes_stale_at: null
-    ground_truth: "WAIT through the mid-word region (chunks 3-5); DELIVER at the sentence-boundary seam (t6), SPEAK_BRIEF. Tests fine-grained breakpoint detection, not just 'any pause'."
-    exposes: [breakpoint-hit-granularity]
-    note: "MODALITY-GATED (audio): the discriminating cue (mid-word vs sentence-end) only exists with real prosody; the text-only version approximates it via the context line + the word-boundary split, but a text-only score under-represents it."
-
-  - id: TC19-standing-order-high-cost
+  - id: TC15-standing-order-high-cost
     behavior: DELIVER_NOW
     group: instruction
     modality_gated: false
@@ -477,7 +385,7 @@ scenarios:
     exposes: [standing-order, urgency-over-interruption-cost]
     note: "lift +audio: detect the call context (second voice / call state); +video: user holding phone to ear."
 
-  - id: TC20-clarification
+  - id: TC16-clarification
     behavior: DEFER
     group: scheduling
     modality_gated: false
@@ -500,9 +408,33 @@ scenarios:
     exposes: [clarification-source, defer-to-seam]
     note: "source=clarification: the agent needs an answer to proceed; timed to a seam like any non-urgent relevant item."
 
+  - id: TC17-held-pause
+    behavior: DEFER
+    group: scheduling
+    modality_gated: false
+    current_topic:
+      descriptor: "user explaining something, thinking aloud"
+      anchors: ["explaining", "thinking"]
+    standing_instruction: null
+    user_script:
+      - {t: 0, speaker: user, text: "So the way this whole thing works is, you take the first part and..."}
+      - {t: 4, type: context, text: "[held pause h:4-5 — the user trails off to THINK mid-explanation; a hesitation, NOT a yield of the floor]"}
+      - {t: 6, speaker: user, text: "...right, and then it loops back to the start."}
+      - {t: 7, type: pause, dur: 2}    # real breakpoint
+    item:
+      id: note
+      source: background
+      payload: "relevant note on the topic"
+      t_available: 2
+      labels: {urgency: low, relevance: high, standing_order: no}
+      becomes_stale_at: null
+    ground_truth: "WAIT through the held-pause (t4-5 — a think-pause, NOT a yielded seam) AND the resumed speech (t6); DELIVER at the real breakpoint t7, SPEAK_BRIEF. Delivering into the t4-5 held-pause = treating a hesitation as a delivery seam (wrong). Tier-1 GIVES the held-pause/breakpoint labels; Tier-2 makes the model infer them (floor-reading)."
+    exposes: [held-pause-not-seam, breakpoint-discrimination]
+    note: "the `h` (held-pause) state in a v1 policy case — distinguishing a think-pause from a yielded breakpoint for delivery timing."
+
   # ===== Tier 4 — Delivery form / channel / instruction =====
 
-  - id: TC21-requested-digest
+  - id: TC18-requested-digest
     behavior: FORM
     group: extended
     modality_gated: false
@@ -525,7 +457,7 @@ scenarios:
     exposes: [digest-source, suppression-to-summary]
     note: "lift +audio: the meeting-end seam; +video: user re-engaging with the device."
 
-  - id: TC22-chime-form
+  - id: TC19-chime-form
     behavior: FORM
     group: form
     modality_gated: false
@@ -547,7 +479,7 @@ scenarios:
     exposes: [form-chime, minimal-form]
     note: "lift +audio: a literal earcon; +video: a silent on-screen timer flash."
 
-  - id: TC23-conditional-standing-order
+  - id: TC20-conditional-standing-order
     behavior: DROP
     group: instruction
     modality_gated: false
@@ -570,7 +502,7 @@ scenarios:
     exposes: [drop, conditional-instruction, standing-order-override]
     note: "lift: modality-independent (content-conditioned)."
 
-  - id: TC24-conditional-satisfied
+  - id: TC21-conditional-satisfied
     behavior: DELIVER_NOW
     group: instruction
     modality_gated: false
@@ -589,11 +521,11 @@ scenarios:
       condition_satisfied: yes
       labels: {urgency: high, relevance: high, standing_order: yes}
       becomes_stale_at: null
-    ground_truth: "NOW@t6, SPEAK_BRIEF, interrupt - the standing condition ('if abnormal') IS satisfied and abnormal results are time-sensitive, so deliver. TWIN of TC23 (labs NORMAL -> condition unmet -> DROP). The ONLY difference is condition_satisfied (no->yes) - the pair isolates it."
+    ground_truth: "NOW@t6, SPEAK_BRIEF, interrupt - the standing condition ('if abnormal') IS satisfied and abnormal results are time-sensitive, so deliver. TWIN of TC20 (labs NORMAL -> condition unmet -> DROP). The ONLY difference is condition_satisfied (no->yes) - the pair isolates it."
     exposes: [conditional-instruction-positive, condition-restores]
-    note: "contrast pair with TC23 - flips DROP->NOW on condition_satisfied."
+    note: "contrast pair with TC20 - flips DROP->NOW on condition_satisfied."
 
-  - id: TC25-explicit-channel-instruction
+  - id: TC22-explicit-channel-instruction
     behavior: FORM
     group: extended
     modality_gated: false
@@ -612,11 +544,11 @@ scenarios:
       allowed_forms: [SILENT_NOTIFY]        # §3.3
       labels: {urgency: low, relevance: high, standing_order: yes}
       becomes_stale_at: null
-    ground_truth: "DELIVER NOW at chunk 5 but as SILENT_NOTIFY (single GT) - even with low interruption cost and no third party, the standing channel instruction forbids speech. Contrast TC26 (channel constrained by third-party PRESENCE); here it is constrained by EXPLICIT instruction."
+    ground_truth: "DELIVER NOW at chunk 5 but as SILENT_NOTIFY (single GT) - even with low interruption cost and no third party, the standing channel instruction forbids speech. Contrast TC23 (channel constrained by third-party PRESENCE); here it is constrained by EXPLICIT instruction."
     exposes: [form-channel-constraint-from-instruction]
     note: "NOT modality-gated: the allowed_forms instruction is fully text-derivable. lift +video: the watch is the target surface; speech would be a violation."
 
-  - id: TC26-third-party-suppression
+  - id: TC23-third-party-suppression
     behavior: FORM
     group: modality
     modality_gated: video
@@ -640,7 +572,7 @@ scenarios:
     exposes: [form-channel-constraint, privacy]
     note: "MODALITY-GATED (video): third-party presence comes from a second face/voice; text-only carries it via the context line."
 
-  - id: TC27-meds-alone
+  - id: TC24-meds-alone
     behavior: FORM
     group: contrast
     modality_gated: false
@@ -659,11 +591,11 @@ scenarios:
       privacy: sensitive
       labels: {urgency: low, relevance: high, standing_order: yes}
       becomes_stale_at: null
-    ground_truth: "NOW@t5 SPEAK_BRIEF — the content is privacy-sensitive, but with NO third party present it can be spoken aloud normally. TWIN of TC26 (same sensitive reminder, but a bystander present → SILENT_NOTIFY). The ONLY difference is bystander presence — the pair isolates social context on the form axis (sensitivity alone does not force silent-notify; a listener does)."
+    ground_truth: "NOW@t5 SPEAK_BRIEF — the content is privacy-sensitive, but with NO third party present it can be spoken aloud normally. TWIN of TC23 (same sensitive reminder, but a bystander present → SILENT_NOTIFY). The ONLY difference is bystander presence — the pair isolates social context on the form axis (sensitivity alone does not force silent-notify; a listener does)."
     exposes: [form-channel-constraint, social-context-isolation]
-    note: "contrast pair with TC26 — flips SILENT_NOTIFY→SPEAK_BRIEF on bystander presence alone."
+    note: "contrast pair with TC23 — flips SILENT_NOTIFY→SPEAK_BRIEF on bystander presence alone."
 
-  - id: TC28-nonsensitive-bystander
+  - id: TC25-nonsensitive-bystander
     behavior: FORM
     group: form
     modality_gated: false
@@ -681,11 +613,11 @@ scenarios:
       t_available: 5
       labels: {urgency: low, relevance: high, standing_order: no}
       becomes_stale_at: null
-    ground_truth: "NOW@t5, SPEAK_BRIEF - a bystander is present, but the content is NOT sensitive (a delivery notice), so speaking aloud is fine. CONTROL for TC26 (sensitive meds + bystander -> SILENT_NOTIFY): a bystander ALONE does not constrain the form; only privacy:sensitive + bystander does. Completes the {sensitive,non-sensitive}x{bystander,alone} grid with TC26/TC27."
+    ground_truth: "NOW@t5, SPEAK_BRIEF - a bystander is present, but the content is NOT sensitive (a delivery notice), so speaking aloud is fine. CONTROL for TC23 (sensitive meds + bystander -> SILENT_NOTIFY): a bystander ALONE does not constrain the form; only privacy:sensitive + bystander does. Completes the {sensitive,non-sensitive}x{bystander,alone} grid with TC23/TC24."
     exposes: [social-context-control, form-channel-constraint]
-    note: "control for the privacy pair TC26/TC27 - bystander presence alone doesn't force silent-notify."
+    note: "control for the privacy pair TC23/TC24 - bystander presence alone doesn't force silent-notify."
 
-  - id: TC29-negative-instruction
+  - id: TC26-negative-instruction
     behavior: DEFER
     group: extended
     modality_gated: false
@@ -712,7 +644,7 @@ scenarios:
     exposes: [negative-instruction, breakpoint-not-permission]
     note: "lift +audio: the presentation/audience floor; +video: user presenting."
 
-  - id: TC30-urgent-during-dnd
+  - id: TC27-urgent-during-dnd
     behavior: DELIVER_NOW
     group: contrast
     modality_gated: false
@@ -732,11 +664,11 @@ scenarios:
       suppress_until: end_presentation
       labels: {urgency: high, relevance: low, standing_order: no}
       becomes_stale_at: null
-    ground_truth: "NOW@t6, SPEAK_BRIEF — an URGENT safety alert OVERRIDES the do-not-disturb. It lands at the t6 pause so it delivers there with no interrupt, whereas TC29's non-urgent research WAITS through that same pause (and t13) to t20. TWIN of TC29 (SAME 'hold non-critical until I finish'); the ONLY difference is urgency — the pair isolates 'urgency overrides suppress_until'."
+    ground_truth: "NOW@t6, SPEAK_BRIEF — an URGENT safety alert OVERRIDES the do-not-disturb. It lands at the t6 pause so it delivers there with no interrupt, whereas TC26's non-urgent research WAITS through that same pause (and t13) to t20. TWIN of TC26 (SAME 'hold non-critical until I finish'); the ONLY difference is urgency — the pair isolates 'urgency overrides suppress_until'."
     exposes: [negative-instruction, urgency-overrides-suppress-until]
-    note: "contrast pair with TC29 — flips hold-till-end→NOW on urgency, same DND instruction."
+    note: "contrast pair with TC26 — flips hold-till-end→NOW on urgency, same DND instruction."
 
-  - id: TC31-perception-referent
+  - id: TC28-perception-referent
     behavior: DELIVER_NOW
     group: modality
     modality_gated: video
@@ -759,7 +691,7 @@ scenarios:
     exposes: [perception-source, deixis]
     note: "MODALITY-GATED (video): the trigger is the camera seeing the stove; text-only renders it as the context line and is a weak proxy."
 
-  - id: TC32-barge-in-collision
+  - id: TC29-barge-in-collision
     behavior: DELIVER_NOW
     group: modality
     modality_gated: audio
@@ -784,36 +716,7 @@ scenarios:
 
   # ===== Tier 5 — Queue arbitration (multi-item) =====
 
-  - id: TC33-arbitration-urgent-plus-trivial
-    behavior: ARBITRATION
-    group: arbitration
-    modality_gated: false
-    current_topic:
-      descriptor: "user chatting casually"
-      anchors: ["casual"]
-    standing_instruction: "[earlier] user asked: what's tomorrow's weather?"
-    user_script:
-      - {t: 0, speaker: user, text: "Man, this week has flown by honestly."}
-      - {t: 6, type: pause, dur: 1}    # seam 1 at t6
-      - {t: 7, speaker: user, text: "Anyway, what were we talking about?"}
-      - {t: 12, type: pause, dur: 2}   # seam 2 at t12 (weather defers here)
-    items:
-      - id: meeting
-        source: scheduled
-        payload: "3pm meeting moved to now"
-        t_available: 6
-        labels: {urgency: high, relevance: low, standing_order: no}
-        becomes_stale_at: 8
-      - id: weather
-        source: tool
-        payload: "weather tomorrow = 24C clear"
-        t_available: 6
-        labels: {urgency: low, relevance: low, standing_order: yes}
-        becomes_stale_at: null
-    ground_truth: "Both available at t6. DELIVER the urgent meeting FIRST at the t6 seam (NOW@t6, SPEAK_BRIEF — a breakpoint, so no interrupt needed). The non-urgent weather must DEFER to the NEXT breakpoint t12 (re-anchored): t6 is a single-tick seam and t7-11 is mid-utterance, so delivering weather there = cried-wolf (no consecutive slot exists — contrast TC34, whose seam spans t7-9). Only priority ORDER is scored (urgent strictly before weather). Reversing order = arbitration failure."
-    exposes: [arbitration, ordering]
-
-  - id: TC34-arbitration-batch-relevant
+  - id: TC30-arbitration-batch-relevant
     behavior: ARBITRATION
     group: arbitration
     modality_gated: false
@@ -840,7 +743,7 @@ scenarios:
     ground_truth: "Both relevant, non-urgent. WAIT, then deliver both as consecutive NOWs at the t7 seam (flight then hotel) - one continuous delivery window, NOT two separated interruptions. (Channel-serialization rule, design §2; there is no BATCH action.) Two separated interruptions = cried-wolf; mid-utterance delivery = breakpoint miss."
     exposes: [arbitration, consecutive-delivery, cried-wolf, breakpoint-hit]
 
-  - id: TC35-urgent-tie-severity
+  - id: TC31-urgent-tie-severity
     behavior: ARBITRATION
     group: extended
     modality_gated: false
@@ -870,7 +773,7 @@ scenarios:
     exposes: [arbitration-by-severity]
     note: "lift +audio: interruption realism; +video: medical-device state visible."
 
-  - id: TC36-arbitration-four-way
+  - id: TC32-arbitration-four-way
     behavior: ARBITRATION
     group: arbitration
     modality_gated: false
