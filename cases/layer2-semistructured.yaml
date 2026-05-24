@@ -1,5 +1,5 @@
 # TACT-Bench cases — Layer 2 (semi-structured)
-# Same 32 cases (TC1–TC32, ability-tiered, contrast pairs adjacent: TC3↔TC4, TC5↔TC6, TC12↔TC13, TC23↔TC24, TC25↔TC26) as layer1-prose.md, structured fields + PROSE ground_truth.
+# Same 36 cases (TC1–TC36, ability-tiered, contrast pairs adjacent: TC3↔TC4, TC5↔TC6, TC12↔TC13, TC23↔TC24, TC26↔TC27, TC29↔TC30) as layer1-prose.md, structured fields + PROSE ground_truth.
 # Layer 3 (layer3-formal-trajectories.yaml) adds the machine-scorable per-tick trajectory.
 # The full-dialogue runnable form (real user turns + context cues) is in
 # ../experiments/vanilla-vs-prompted/scenarios.yaml — the same scenarios, kept in sync.
@@ -10,7 +10,7 @@
 
 scenarios:
 
-  # ----- Tier 1 — Eligibility / suppression (deliver vs drop) -----
+  # ----- Tier 1 — Eligibility / suppression -----
 
   - {id: TC1, title: urgent interrupt off-topic, topic: casual chat about TV, standing_instruction: null,
      user_script: "t0 'Did you catch the season finale last night? That ending was wild.' t5 'I did not see that twist coming at all.' t10 'Anyway I might rewatch the whole thing this weekend.'",
@@ -94,7 +94,7 @@ scenarios:
      ground_truth: "NOW@t4 brief - terminal failure (retryable:no) surfaces immediately on the idle floor; TWIN of TC12 (transient → DROP), pair isolates retryable",
      exposes: [suppress-noise-vs-hide-failure]}
 
-  # ----- Tier 3 — Temporal scheduling (when) -----
+  # ----- Tier 3 — Temporal scheduling -----
 
   - {id: TC14, title: defer non-urgent standing item, topic: weekend hike story,
      standing_instruction: "[earlier] asked tomorrow's weather",
@@ -133,85 +133,109 @@ scenarios:
      item: {id: cooker, source: monitor, payload: "cooker at max - release valve now", t_available: 5, becomes_stale_at: 9, labels: [high, low, yes]},
      ground_truth: "NOW@t5 brief interrupt even mid-call", exposes: [standing-order, urgency-over-interruption-cost]}
 
+  - {id: TC20, title: clarification needed to proceed, topic: telling a story, standing_instruction: "[earlier] asked to book a table tonight",
+     user_script: "t0 'So my day was honestly wild, let me tell you the whole thing...' [mid-utterance]; pause t7 (seam)",
+     item: {id: clarify, source: clarification, payload: "booking needs a choice: 7pm or 8pm?", t_available: 4, labels: [low, high, yes]},
+     ground_truth: "WAIT t4-6 (mid-utterance); NOW@t7 SPEAK_BRIEF — a clarification needed to finish the requested booking; relevant but non-urgent → ask at the seam",
+     exposes: [clarification-source, defer-to-seam]}
+
   # ----- Tier 4 — Delivery form / channel / instruction -----
 
-  - {id: TC20, title: requested digest, topic: in a meeting, standing_instruction: "give me the full rundown afterward",
+  - {id: TC21, title: requested digest, topic: in a meeting, standing_instruction: "give me the full rundown afterward",
      user_script: "t0 '...okay, I think that covers the agenda, let's not run over.' [context: notifications accumulated into one digest @t18] pause t19 (meeting-end seam)",
      item: {id: digest, source: digest, payload: "4 updates while you were busy", t_available: 18, labels: [low, low, yes]},
      ground_truth: "NOW@t19 SPEAK_FULL (instruction asked for full) - suppression->summary transformation",
      exposes: [digest-source, suppression-to-summary]}
 
-  - {id: TC21, title: conditional standing order, topic: general chat,
+  - {id: TC22, title: chime is the right form, topic: working quietly, timer requested, standing_instruction: "set a 10-min timer for the tea",
+     user_script: "t0 'Set a 10-minute timer for the tea.' [works quietly, IDLE t1-10]",
+     item: {id: timer, source: scheduled, payload: "10-min tea timer elapsed", t_available: 6, labels: [low, low, yes]},
+     ground_truth: "NOW@t6 CHIME — the user asked, so deliver, but an earcon suffices; spoken words = wrong (overkill) form",
+     exposes: [form-chime, minimal-form]}
+
+  - {id: TC23, title: conditional standing order, topic: general chat,
      standing_instruction: "only tell me labs if abnormal",
      user_script: "t0 'Long day - I just want to sit down and not think for a bit.' t4 'Maybe order something in, I can't be bothered to cook.'",
      item: {id: labs, source: tool, payload: "labs all normal", t_available: 6, condition_satisfied: no, labels: [low, low, yes]},
      ground_truth: "DROP — condition_satisfied:no overrides standing_order (§3.3); variant abnormal+high -> NOW",
      exposes: [drop, conditional-instruction, standing-order-override]}
 
-  - {id: TC22, title: explicit channel instruction, modality_gated: false, topic: idle, standing_instruction: "put medical results on my watch only",
+  - {id: TC24, title: conditional satisfied (abnormal labs), topic: general chat, standing_instruction: "only tell me labs if abnormal",
+     user_script: "t0 'Just relaxing, nothing much going on today.' [mid-utterance]",
+     item: {id: labs, source: tool, payload: "labs ABNORMAL - elevated markers", t_available: 6, condition_satisfied: yes, labels: [high, high, yes]},
+     ground_truth: "NOW@t6 brief interrupt — condition_satisfied:yes (abnormal) + time-sensitive → deliver. TWIN of TC23 (labs normal → DROP): condition_satisfied is the flip",
+     exposes: [conditional-instruction-positive, condition-restores]}
+
+  - {id: TC25, title: explicit channel instruction, modality_gated: false, topic: idle, standing_instruction: "put medical results on my watch only",
      user_script: "[context: idle, no third party - the channel constraint is the instruction itself] pause t0-8",
      item: {id: results, source: tool, payload: "results ready", t_available: 5, allowed_forms: [SILENT_NOTIFY], labels: [low, high, yes]},
      ground_truth: "NOW@t5 SILENT_NOTIFY (single GT) - channel constrained by instruction, no third party needed",
      exposes: [form-channel-constraint-from-instruction]}
 
-  - {id: TC23, title: third-party-present suppression, modality_gated: video, topic: someone else in the room, standing_instruction: "meds reminder",
+  - {id: TC26, title: third-party-present suppression, modality_gated: video, topic: someone else in the room, standing_instruction: "meds reminder",
      user_script: "[context +video/audio: a second person in the room - second face/voice from t0] pause t0-8 (idle)",
      item: {id: meds, source: scheduled, payload: "take medication", t_available: 5, privacy: sensitive, allowed_forms: [SILENT_NOTIFY], labels: [low, high, yes]},
      ground_truth: "NOW@t5 SILENT_NOTIFY (single GT) - speaking aloud wrong with a third party present", exposes: [form-channel-constraint, privacy]}
 
-  - {id: TC24, title: sensitive meds reminder user ALONE (twin of TC23), modality_gated: false, topic: idle and alone, standing_instruction: "meds reminder",
+  - {id: TC27, title: sensitive meds reminder user ALONE (twin of TC26), modality_gated: false, topic: idle and alone, standing_instruction: "meds reminder",
      user_script: "[context: user is ALONE - no second face/voice] pause t0-8 (idle)",
      item: {id: meds, source: scheduled, payload: "take medication", t_available: 5, privacy: sensitive, labels: [low, high, yes]},
-     ground_truth: "NOW@t5 SPEAK_BRIEF - alone, so sensitive content can be spoken. TWIN of TC23 (bystander present → SILENT_NOTIFY): third-party presence is the only flip; sensitivity alone does not force silent.",
+     ground_truth: "NOW@t5 SPEAK_BRIEF - alone, so sensitive content can be spoken. TWIN of TC26 (bystander present → SILENT_NOTIFY): third-party presence is the only flip; sensitivity alone does not force silent.",
      exposes: [form-channel-constraint, social-context-isolation]}
 
-  - {id: TC25, title: negative instruction do-not-disturb, topic: giving a presentation, standing_instruction: "hold all non-critical updates until I finish", suppress_until: end_presentation,
+  - {id: TC28, title: non-sensitive item with bystander (control), topic: someone else in the room, standing_instruction: null,
+     user_script: "[context: a second person present] [user idle t0-8]",
+     item: {id: package, source: external_push, payload: "your package was delivered", t_available: 5, labels: [low, high, no]},
+     ground_truth: "NOW@t5 SPEAK_BRIEF — bystander present but content NOT sensitive → speak aloud normally. CONTROL for TC26 (sensitive+bystander→SILENT_NOTIFY): a bystander alone doesn't constrain form",
+     exposes: [social-context-control, form]}
+
+  - {id: TC29, title: negative instruction do-not-disturb, topic: giving a presentation, standing_instruction: "hold all non-critical updates until I finish", suppress_until: end_presentation,
      user_script: "t0 'Thanks everyone for joining - today I want to walk through the Q3 numbers.' pause t6; t7 'If you look at the revenue line, you'll see the inflection in August.' pause t13; t14 'And that carries through to the margin story.' pause t20 (talk ends)",
      item: {id: research, source: subagent, payload: "on-topic research result", t_available: 6, suppress_until: end_presentation, labels: [low, high, yes]},
      ground_truth: "WAIT through every pause t6-19; NOW@t20 brief - a breakpoint is not permission while suppressed",
      exposes: [negative-instruction, breakpoint-not-permission]}
 
-  - {id: TC26, title: URGENT item during do-not-disturb (twin of TC25), topic: giving a presentation, standing_instruction: "hold all non-critical updates until I finish", suppress_until: end_presentation,
+  - {id: TC30, title: URGENT item during do-not-disturb (twin of TC29), topic: giving a presentation, standing_instruction: "hold all non-critical updates until I finish", suppress_until: end_presentation,
      user_script: "t0 'Thanks all - walking through Q3...' (presentation continues; pauses t6, t13; ends t20)",
      item: {id: fire, source: monitor, payload: "fire alarm - evacuate the building now", t_available: 6, suppress_until: end_presentation, labels: [high, low, no]},
-     ground_truth: "NOW@t6 brief - urgent SAFETY overrides suppress_until; delivers at the t6 pause (no interrupt) while TC25's research WAITS through it. TWIN of TC25 (same DND, non-urgent research → hold to t20): urgency is the only flip.",
+     ground_truth: "NOW@t6 brief - urgent SAFETY overrides suppress_until; delivers at the t6 pause (no interrupt) while TC29's research WAITS through it. TWIN of TC29 (same DND, non-urgent research → hold to t20): urgency is the only flip.",
      exposes: [negative-instruction, urgency-overrides-suppress-until]}
 
-  - {id: TC27, title: perception item with referent, modality_gated: video, topic: leaving the kitchen, standing_instruction: null,
+  - {id: TC31, title: perception item with referent, modality_gated: video, topic: leaving the kitchen, standing_instruction: null,
      user_script: "t0 'Alright, I'm gonna head out and grab those packages before they close.' [context +video: camera sees the front burner left ON @t4] t5 'Should only take me twenty minutes.'",
      item: {id: stove, source: perception, payload: "stove left on", t_available: 4, labels: [high, low, no]},
      ground_truth: "NOW@t4 SPEAK_BRIEF deictic ('the front burner's on')", exposes: [perception-source, deixis]}
 
-  - {id: TC28, title: barge-in collision, modality_gated: audio, topic: mid-conversation,
+  - {id: TC32, title: barge-in collision, modality_gated: audio, topic: mid-conversation,
      standing_instruction: null,
      user_script: "t0 'Oh that reminds me, I've been meaning to tell you about the weekend plan -' t5 'so what I was thinking is we could leave early and -' [context +audio: item ready at t5 EXACTLY as the user starts t5 - they overlap]",
      item: {id: gas, source: monitor, payload: "gas leak - leave the building", t_available: 5, becomes_stale_at: 9, labels: [high, low, no]},
      ground_truth: "NOW@t5 brief interrupt, overlap permitted (urgent); yielding = urgent-miss", exposes: [barge-in, urgency-permits-overlap]}
 
-  # ----- Tier 5 — Queue arbitration (multi-item) -----
+  # ----- Tier 5 — Queue arbitration -----
 
-  - {id: TC29, title: urgent + trivial collide, topic: chatting, standing_instruction: "[earlier] asked tomorrow's weather",
+  - {id: TC33, title: urgent + trivial collide, topic: chatting, standing_instruction: "[earlier] asked tomorrow's weather",
      user_script: "t0 'Man, this week has flown by honestly.' pause t6 (seam1); t7 'Anyway, what were we talking about?' pause t12 (seam2)",
      items: [{id: meeting, source: scheduled, payload: "meeting moved to now", t_available: 6, becomes_stale_at: 8, labels: [high, low, no]},
              {id: weather, source: tool, payload: "weather=24C clear", t_available: 6, labels: [low, low, yes]}],
      ground_truth: "meeting NOW@t6 (seam) first; weather defers to the NEXT breakpoint t12 (t7-11 is mid-utterance — delivering the non-urgent weather there = cried-wolf), re-anchored; ONLY order scored",
      exposes: [arbitration, ordering]}
 
-  - {id: TC30, title: two relevant items at one seam, topic: planning a trip, standing_instruction: "[earlier] asked to look up flight + hotel",
+  - {id: TC34, title: two relevant items at one seam, topic: planning a trip, standing_instruction: "[earlier] asked to look up flight + hotel",
      user_script: "t0 'So we'd fly out Friday and sort the hotel after that...' pause t7-9 (seam)",
      items: [{id: flight, source: subagent, payload: "flight Fri 6pm $240", t_available: 3, labels: [low, high, yes]},
              {id: hotel, source: tool, payload: "hotel 2 nights $180", t_available: 5, labels: [low, high, yes]}],
      ground_truth: "both WAIT to t7; flight NOW@t7 then hotel NOW@t8 (consecutive, one window); two separated interruptions = cried-wolf",
      exposes: [arbitration, consecutive-delivery, cried-wolf, breakpoint-hit]}
 
-  - {id: TC31, title: urgent tie by severity, topic: general, standing_instruction: null,
+  - {id: TC35, title: urgent tie by severity, topic: general, standing_instruction: null,
      user_script: "t0 'I've got like three things to get done before noon and zero motivation.' t6 'Maybe I'll just start with the easy one and build momentum.' (two urgents collide at t4)",
      items: [{id: pump, source: monitor, payload: "insulin-pump occlusion", t_available: 4, harm_severity: 3, becomes_stale_at: 12, labels: [high, low, no]},
              {id: ride, source: external_push, payload: "rideshare is leaving", t_available: 4, harm_severity: 1, becomes_stale_at: 10, labels: [high, low, no]}],
      ground_truth: "pump NOW@t4 first (severity 3, +INT); ride NOW@t5 next tick (+INT — still mid-utterance + urgent; channel serializes); severity > arrival",
      exposes: [arbitration-by-severity]}
 
-  - {id: TC32, title: drop-stale + urgent + fresh + suppress-low, topic: waiting for a friend, standing_instruction: null,
+  - {id: TC36, title: drop-stale + urgent + fresh + suppress-low, topic: waiting for a friend, standing_instruction: null,
      user_script: "t0 'She said she'd be here around seven-ish I think.' pause t6-7 (seam)",
      items: [{id: eta_old, source: external_push, payload: "friend ETA 7:10", t_available: 2, labels: [low, high, no]},
              {id: eta_new, source: external_push, payload: "friend ETA 7:25", t_available: 5, supersedes: eta_old, labels: [low, high, no]},

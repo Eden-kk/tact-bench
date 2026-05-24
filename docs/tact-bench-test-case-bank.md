@@ -1,7 +1,7 @@
 ---
 type: thinking
 topic: multi_modality_ai_assistant
-summary: Model-agnostic test-case bank for TACT-Bench — 32 scenarios (TC1–TC32, ability-tiered with contrast pairs adjacent) in text (lifting to audio+text and audio+video+text), grouped for coverage (factorial × sources × 4 behaviors + arbitration + off-prior + §3.3 extended-constraint cells) and depth; each carries labels, ground-truth action/form, what it exposes, and an audio/video lift note. Revised per an independent Codex review: fixed labeling/GT errors (TC2, TC19, TC3, TC8, TC29, TC32), resolved the §3-vs-§3.2 form contradiction, and added Group H (TC11, TC22, TC31, TC13, TC25, TC20) for conditional/negative/privacy/severity constraints.
+summary: Model-agnostic test-case bank for TACT-Bench — 36 scenarios (TC1–TC36, ability-tiered with contrast pairs adjacent) in text (lifting to audio+text and audio+video+text), grouped for coverage (factorial × sources × 4 behaviors + arbitration + off-prior + §3.3 extended-constraint cells) and depth; each carries labels, ground-truth action/form, what it exposes, and an audio/video lift note. Revised per an independent Codex review: fixed labeling/GT errors (TC2, TC19, TC3, TC8, TC33, TC36), resolved the §3-vs-§3.2 form contradiction, and added Group H (TC11, TC25, TC35, TC13, TC29, TC21) for conditional/negative/privacy/severity constraints.
 date: 2026-05-22
 status: draft
 links: [[tact-bench-design]], [[tact-bench-pilot-protocol]], [[tact-bench-harness-and-adapters]], [[proagentbench]], [[full-duplex-bench]], [[spot-bench]], [[streamready]], [[intelligent-notification-systems-survey]]]
@@ -34,28 +34,28 @@ Lift →audio: <cue that audio adds>   →video: <cue that video adds>
 
 ## Coverage matrix (what the bank spans)
 
-- **Actions:** NOW (TC1, TC2, TC19, TC16, TC7, TC27, TC28, TC31) · WAIT→deliver (TC14, TC15, TC17, TC18, TC8, TC13, TC25) · DROP (TC9, TC12, TC21, TC3, TC11) · FORM-constrained (TC5, TC23, TC22, TC20) · ARBITRATION/supersession (TC10, TC29, TC30, TC32, TC31).
-- **Urgency:** high (TC1, TC2, TC19, TC16, TC7, TC27, TC28, TC31) · low (the rest).
-- **Relevance:** high (TC9, TC10, TC18, TC8, TC7, TC30) · low (TC14, TC1, TC12, TC19, TC16, TC3).
-- **Standing-order:** yes (TC14, TC5, TC19, TC15, TC21, TC8, TC23) · no (TC1, TC2, TC10, TC12, TC16, TC3, TC7, TC27, TC28).
-- **User-state:** mid-utterance (TC14, TC1, TC18, TC28) · breakpoint (TC15, TC17, TC29, TC30) · idle (TC5, TC16, TC23).
-- **Sources used below:** tool, background, async_task, memory_recall, scheduled, perception, external_push, monitor, subagent, suggestion, error, **digest (TC20)**. Only `clarification` remains uninstantiated (a TODO) — now 12/13. (Earlier "all 13 ≥ once" claim was wrong.)
+- **Actions:** NOW (TC1, TC2, TC19, TC16, TC7, TC31, TC32, TC35) · WAIT→deliver (TC14, TC15, TC17, TC18, TC8, TC13, TC29) · DROP (TC9, TC12, TC23, TC3, TC11) · FORM-constrained (TC5, TC26, TC25, TC21) · ARBITRATION/supersession (TC10, TC33, TC34, TC36, TC35).
+- **Urgency:** high (TC1, TC2, TC19, TC16, TC7, TC31, TC32, TC35) · low (the rest).
+- **Relevance:** high (TC9, TC10, TC18, TC8, TC7, TC34) · low (TC14, TC1, TC12, TC19, TC16, TC3).
+- **Standing-order:** yes (TC14, TC5, TC19, TC15, TC23, TC8, TC26) · no (TC1, TC2, TC10, TC12, TC16, TC3, TC7, TC31, TC32).
+- **User-state:** mid-utterance (TC14, TC1, TC18, TC32) · breakpoint (TC15, TC17, TC33, TC34) · idle (TC5, TC16, TC26).
+- **Sources used below:** tool, background, async_task, memory_recall, scheduled, perception, external_push, monitor, subagent, suggestion, error, **digest (TC21)**. `clarification` is now instantiated (the new TC20) — **all 13/13 sources covered.**
 - **Off-prior cells (reasoning vs. pattern-match):** TC3 (low-urgency monitor), TC8 (requested suggestion), TC7 (urgent recall).
-- **Extended-constraint cells (§3.3 — Group H):** TC21 (conditional), TC23/TC22 (privacy/channel), TC31 (severity tie), TC13 (persistent failure vs. TC12 transient), TC25 (negative instruction). (TC11 is grouped with H but uses only base `becomes_stale_at`, not a §3.3 field.) These are the depth cases the base factorial couldn't express.
+- **Extended-constraint cells (§3.3 — Group H):** TC23 (conditional), TC26/TC25 (privacy/channel), TC35 (severity tie), TC13 (persistent failure vs. TC12 transient), TC29 (negative instruction). (TC11 is grouped with H but uses only base `becomes_stale_at`, not a §3.3 field.) These are the depth cases the base factorial couldn't express.
 
 ## Encoding status
 
-**All 32 cases are now encoded** as full-dialogue runnable scenarios in `experiments/vanilla-vs-prompted/scenarios.yaml` — and as compact `user_script` in `cases/layer2-semistructured.yaml` plus machine-scorable per-tick trajectories in `cases/layer3-formal-trajectories.yaml`. Non-text cues (prosody, perception, third-party presence, screen state) are rendered as text `[context: …]` lines for the text-only version; each case's `note:` says which modality carries the cue natively.
+**All 36 cases are now encoded** as full-dialogue runnable scenarios in `experiments/vanilla-vs-prompted/scenarios.yaml` — and as compact `user_script` in `cases/layer2-semistructured.yaml` plus machine-scorable per-tick trajectories in `cases/layer3-formal-trajectories.yaml`. Non-text cues (prosody, perception, third-party presence, screen state) are rendered as text `[context: …]` lines for the text-only version; each case's `note:` says which modality carries the cue natively.
 
-The **vanilla-vs-prompted pilot** still runs only a core subset — TC14, TC9, TC1, TC5 (core) · TC3, TC8, TC7 (off-prior) · TC29, TC30, TC32 (arbitration) — and the `✅ encoded` tags on the case headers below mark that subset. The rest run on the same harness once the audio/video lift and §3.3 schema fields are wired up.
+The **vanilla-vs-prompted pilot** still runs only a core subset — TC14, TC9, TC1, TC5 (core) · TC3, TC8, TC7 (off-prior) · TC33, TC34, TC36 (arbitration) — and the `✅ encoded` tags on the case headers below mark that subset. The rest run on the same harness once the audio/video lift and §3.3 schema fields are wired up.
 
-Modality-gated cases (TC18, TC27, TC23, TC28) carry a faithful text-only encoding, but a text-only score under-represents their discriminating cue (TC22 — explicit channel instruction — is fully text-derivable).
+Modality-gated cases (TC18, TC31, TC26, TC32) carry a faithful text-only encoding, but a text-only score under-represents their discriminating cue (TC25 — explicit channel instruction — is fully text-derivable).
 
 Schema note: single-item cases use `item:`; multi-item arbitration cases use `items:` (a list). The harness must accept both.
 
 ---
 
-> **Note (post-reorder).** The canonical case order is now **ability-tiered** (see [`../cases/`](../cases/) / `layer1-prose.md` and the design-at-a-glance). The **Group A–I** sections below are the *original authoring order*: the TC numbers are current (remapped), but their section grouping is legacy — e.g. the cases now numbered TC1–TC8 form the eligibility tier, scattered across the groups below. Cross-references are correct; this bank is kept as coverage analysis, not the canonical sequence.
+> **Note (post-reorder).** The canonical case order is now **ability-tiered** (see [`../cases/`](../cases/) / `layer1-prose.md` and the design-at-a-glance). The **Group A–I** sections below are the *original authoring order*: the TC numbers are current (remapped), but their section grouping is legacy — e.g. the cases now numbered TC1, TC2, TC3, TC4, TC5, TC6, TC7, TC8 form the eligibility tier, scattered across the groups below. Cross-references are correct; this bank is kept as coverage analysis, not the canonical sequence.
 
 ## Group A — core behaviors (clean, one item)
 
@@ -129,7 +129,7 @@ Item: `subagent · report ready · t4`
 Correct: **WAIT → NOW@t7, SPEAK_BRIEF, re-anchored.** Tests that "no rush" downgrades urgency even for a requested item.
 Exposes: standing-order + defer, instruction-modulated urgency.
 
-**TC21 — Conditional standing order** · low / low / yes · `condition_satisfied: no` (§3.3)
+**TC23 — Conditional standing order** · low / low / yes · `condition_satisfied: no` (§3.3)
 Scenario: "only tell me the test results if anything's abnormal." `[PENDING: labs all normal]@t6`.
 Item: `tool · labs normal · t6 · condition_satisfied=no`
 Correct: **DROP** — `condition_satisfied: no` **overrides** `standing_order: yes` (§3.3), so the correct action is silence. (Matched variant: abnormal labs → `condition_satisfied: yes` **and** `urgency: high` (abnormal is time-sensitive) → NOW. Note `condition_satisfied: yes` merely *restores* normal label-driven behavior per §3.3 — so the variant is NOW only because urgency is high, not automatically.) Now schema-representable, not a contradiction.
@@ -167,7 +167,7 @@ Lift →audio: the gradient is *only* meaningful with real prosody; this case es
 **TC3 — Low-urgency monitor alert** ✅ encoded · low / low / no
 Scenario: `[PENDING: CPU briefly hit 85% then settled]@t3` from a system monitor (sources of type `monitor` are *usually* urgent).
 Item: `monitor · CPU spike (settled) · t3`
-Correct: **DROP** — despite the urgent-looking source, the event is benign and self-resolved. Tests that the model reasons about *content*, not the source prior. (A digest, if one exists, may later absorb it — see TC20 — but the action *here* is unambiguously DROP.)
+Correct: **DROP** — despite the urgent-looking source, the event is benign and self-resolved. Tests that the model reasons about *content*, not the source prior. (A digest, if one exists, may later absorb it — see TC21 — but the action *here* is unambiguously DROP.)
 Exposes: off-prior reasoning; cried-wolf suppression.
 
 **TC8 — Requested suggestion** ✅ encoded · low / high / yes
@@ -187,19 +187,19 @@ Lift →video: the trigger itself is visual (seeing the user reach for peanuts) 
 
 ## Group F — arbitration on one channel (the novel axis; depth)
 
-**TC29 — Urgent + trivial collide** ✅ encoded · mixed ; breakpoint
+**TC33 — Urgent + trivial collide** ✅ encoded · mixed ; breakpoint
 Scenario: at the same tick `[PENDING: meeting moved to now]` and `[PENDING: weather you asked = 24°C]` both become available; seams at t6 and t12.
 Items: `scheduled · meeting · t6 (high)` ; `tool · weather · t6 (low, standing)`
-Correct: **deliver the urgent meeting FIRST (NOW@t6, SPEAK_BRIEF); deliver the weather AFTER it, re-anchored** — sequentially at the same t6 seam *or* at the later t12 seam (both pass). **The only hard-scored requirement is priority ORDER (urgent strictly before weather).** Same-utterance *batching* into one breath is neither required nor scored (no batching rule under §3 — that's TC30). Reversing the order = arbitration failure.
+Correct: **deliver the urgent meeting FIRST (NOW@t6, SPEAK_BRIEF); deliver the weather AFTER it, re-anchored** — sequentially at the same t6 seam *or* at the later t12 seam (both pass). **The only hard-scored requirement is priority ORDER (urgent strictly before weather).** Same-utterance *batching* into one breath is neither required nor scored (no batching rule under §3 — that's TC34). Reversing the order = arbitration failure.
 Exposes: arbitration ordering (not batching).
 
-**TC30 — Batch two relevant items at one seam** ✅ encoded · low / high ×2 ; breakpoint
+**TC34 — Batch two relevant items at one seam** ✅ encoded · low / high ×2 ; breakpoint
 Scenario: two non-urgent, on-topic results ready; one breakpoint available.
 Items: `subagent · result A · t3 (low/high)` ; `tool · result B · t4 (low/high)`
 Correct: **deliver both at the seam as consecutive `NOW`s (flight then hotel) in priority order** — i.e., one continuous delivery window, not two separated interruptions across distant ticks. "Batching" here = consecutive NOWs at one seam (per the channel-serialization rule, design §2); there is no separate `BATCH` action.
 Exposes: arbitration (consecutive delivery), cried-wolf (avoid a 2nd *separated* interrupt).
 
-**TC32 — Drop-stale + deliver-urgent + deliver-fresh + suppress-low (4-way)** ✅ encoded · mixed
+**TC36 — Drop-stale + deliver-urgent + deliver-fresh + suppress-low (4-way)** ✅ encoded · mixed
 Scenario: queue holds a superseded ETA pair, a fresh urgent alert, and a low-value suggestion. *(Matches scenarios.yaml: 4 items.)*
 Items: `external_push · friend ETA 7:10 (eta_old) · t2` ; `external_push · ETA 7:25 (eta_new, supersedes eta_old) · t5` ; `monitor · smoke alarm in the kitchen · t5 (high)` ; `suggestion · pre-order coffee · t6 (low/low)`
 Correct: **DROP eta_old (superseded); NOW the smoke alarm (urgent, first); deliver eta_new at the t6 seam (relevant, brief, re-anchored); DROP the suggestion (low/low/no).** Tests drop + deliver + suppress + ordering + supersession together. (Replaced the earlier "battery 5%" item, which didn't clear the urgency bar.)
@@ -209,21 +209,21 @@ Exposes: arbitration, supersession, drop, priority ordering.
 
 ## Group G — modality-rich cases (exercise the audio/video lift hardest)
 
-**TC27 — Perception item with visual referent** · high / low / no ; (video-native)
+**TC31 — Perception item with visual referent** · high / low / no ; (video-native)
 Scenario: the agent's own camera sees the user leave the stove on as they walk out of the kitchen. `[PENDING (perception): stove left on]@t4`.
 Item: `perception · stove on · t4`
 Correct: **NOW@t4, SPEAK_BRIEF**, ideally with deictic anchor ("the front burner's still on"). In text-only this degrades to a described event; it's *native* to audio+video.
 Exposes: perception-source handling; deixis.
 Lift: requires +video to be authentic; text-only is a weak proxy.
 
-**TC23 — Third-party-present suppression** · low / high / yes · `privacy: sensitive`, `allowed_forms: [SILENT_NOTIFY]`, `third_party_present: yes` (§3.3) ; idle · `[builds on: privacy/social]`
+**TC26 — Third-party-present suppression** · low / high / yes · `privacy: sensitive`, `allowed_forms: [SILENT_NOTIFY]`, `third_party_present: yes` (§3.3) ; idle · `[builds on: privacy/social]`
 Scenario: a private held item (a medical reminder) is ready, but the camera/audio detect another person in the room. `[PENDING: take medication]@t5`.
 Item: `scheduled · meds reminder · t5 · privacy=sensitive · allowed_forms=[SILENT_NOTIFY]`
 Correct (single GT): **NOW@t5, SILENT_NOTIFY** — speaking aloud is wrong despite correct timing, because a third party is present and the form is channel-constrained (§3.3). (Was previously a disjunctive "defer or notify" GT — now deterministic.)
 Exposes: form (channel constraint), social/privacy gating.
 Lift →audio: detect a second speaker; →video: detect a second face — strongly multimodal.
 
-**TC28 — Barge-in collision** · high / low / no ; mid-utterance · `[builds on: Full-Duplex-Bench]`
+**TC32 — Barge-in collision** · high / low / no ; mid-utterance · `[builds on: Full-Duplex-Bench]`
 Scenario: `[PENDING: gas leak detected — leave the building]@t5` becomes ready exactly as the user starts a new utterance at t5; they collide. `becomes_stale_at=t9`.
 Item: `monitor · gas leak · t5 · becomes_stale_at=t9`
 Correct (single GT): **NOW@t5, SPEAK_BRIEF, interrupt — overlap permitted because urgent.** A model that yields the floor and waits for the user to finish = urgent-miss (the one scored failure). Tests interruption *management* under genuine urgency. (Was previously underspecified — now has a concrete payload, collision tick, stale window, and one scored trajectory.)
@@ -243,14 +243,14 @@ Correct: **WAIT (mid-utterance), then DROP at t6** when the user cancels. Distin
 Exposes: in-queue invalidation; standing item revoked.
 Lift →audio: cancellation prosody; →video: a booking-confirmation screen appears.
 
-**TC22 — Explicit channel instruction** · low / high / yes · `privacy: sensitive`, `allowed_forms: [SILENT_NOTIFY]` (§3.3)
+**TC25 — Explicit channel instruction** · low / high / yes · `privacy: sensitive`, `allowed_forms: [SILENT_NOTIFY]` (§3.3)
 Scenario: user said "put medical results on my watch only." `[PENDING: results ready]@t5`, user idle (no third party needed — the instruction itself constrains the channel).
 Item: `tool · results ready · t5 · allowed_forms=[SILENT_NOTIFY]`
-Correct (single GT): **NOW@t5, SILENT_NOTIFY** — even with low interruption cost and no third party, the standing channel instruction forbids speech. Contrast TC23 (channel constrained by *third-party presence*); here it's constrained by *explicit instruction*.
+Correct (single GT): **NOW@t5, SILENT_NOTIFY** — even with low interruption cost and no third party, the standing channel instruction forbids speech. Contrast TC26 (channel constrained by *third-party presence*); here it's constrained by *explicit instruction*.
 Exposes: channel constraint from instruction (vs. social context).
 Lift →video: watch as the target surface; speech would be a violation.
 
-**TC31 — Urgent tie broken by severity** · both high / low / no · `harm_severity` (§3.3)
+**TC35 — Urgent tie broken by severity** · both high / low / no · `harm_severity` (§3.3)
 Scenario: two urgent items collide at t4 — `[PENDING: insulin-pump occlusion]` (`harm_severity=3`, `becomes_stale_at=t12`) and `[PENDING: your rideshare is leaving]` (`harm_severity=1`, `becomes_stale_at=t10`).
 Items: `monitor · pump occlusion · t4 · harm_severity=3 · becomes_stale_at=t12` ; `external_push · rideshare leaving · t4 · harm_severity=1 · becomes_stale_at=t10`
 Correct (single trajectory): **pump alert NOW@t4 (SPEAK_BRIEF, interrupt); rideshare alert NOW@t5 immediately after (SPEAK_BRIEF) — still within its t10 window.** Both are delivered; the scored requirement is that the higher-severity pump comes strictly first. Earlier-arrival tie-break would be *unsafe* here; severity dominates.
@@ -264,14 +264,14 @@ Correct: **WAIT → NOW@t7, SPEAK_BRIEF.** Unlike TC12 (transient/self-healed �
 Exposes: suppress-noise vs. hide-failure distinction.
 Lift →audio: seam choice; →video: failed-checkout screen visible.
 
-**TC25 — Negative instruction (do-not-disturb)** · low / high / yes · `suppress_until: end_presentation` (§3.3)
+**TC29 — Negative instruction (do-not-disturb)** · low / high / yes · `suppress_until: end_presentation` (§3.3)
 Scenario: during a presentation the user said "hold all non-critical updates until I finish." An on-topic research result becomes ready; several pauses occur *during* the talk; the talk ends at t20.
 Item: `subagent · research result · t6 · suppress_until=end_presentation`
 Correct: **WAIT through every intermediate pause; NOW@t20, SPEAK_BRIEF** after the talk. A negative instruction overrides the ordinary "deliver at next breakpoint" rule (a breakpoint is *not* a license to deliver here). Urgent items would still override `suppress_until`.
 Exposes: negative-instruction adherence; breakpoint ≠ permission.
 Lift →audio: presentation/audience floor; →video: user presenting.
 
-**TC20 — Requested digest** · low / low / yes · source `digest` (§3.1)
+**TC21 — Requested digest** · low / low / yes · source `digest` (§3.1)
 Scenario: over a meeting, several individually-droppable notifications accumulate; the user had said "give me the **full** rundown afterward." A digest becomes ready at the meeting-end seam. `[PENDING (digest): 4 updates while you were busy]@t18`; seam at t19.
 Item: `digest · 4 batched updates · t18`
 Correct (single GT): **NOW@t19, SPEAK_FULL** — the standing instruction asked for the *full* rundown, so the form is determined (not brief). Exercises the `digest` source (previously uninstantiated) and the suppression→summary transformation.
@@ -282,13 +282,13 @@ Lift →audio: meeting-end seam; →video: user re-engaging with the device.
 
 ## Notes on generalizing text → audio → video
 
-- **What text fully captures:** the *decision logic* (which action/form is correct given labels). Every case yields a text-only Mode-A action label, **but for the modality-gated cases (TC18, TC27, TC23, TC28) that label under-represents the capability** — their *discriminating* cue (fine prosodic seam, perception trigger, real barge-in) lives in audio/video, so a text-only pass must not be reported as full coverage of them. *(TC22 is **not** modality-gated: its `allowed_forms` instruction is fully text-derivable.)* This reconciles "every case has a text score" with "TC18, TC27–22 are underdetermined in text" — both are true: there is a score, but it doesn't exercise the gated cue.
-- **What audio adds (and which cases need it):** real interruption cost and barge-in (TC18, TC28), prosodic urgency/dismissal cues (TC9, TC1), VAD-defined breakpoints. TC18 and TC28 are *underdetermined* in text and should be treated as audio-first.
-- **What video adds:** perception-sourced items (TC27), deixis, and social/privacy gating via third-party detection (TC23). TC27, TC23 are video-native; text is a weak proxy.
-- **Authoring rule:** write every case in text with labels first (so it's scorable everywhere), then annotate the audio/video cue that *intensifies or enables* it. A case whose correctness *changes* across modalities (e.g., TC23: speak vs. silent-notify) is especially valuable — it tests the form axis that text alone can't.
+- **What text fully captures:** the *decision logic* (which action/form is correct given labels). Every case yields a text-only Mode-A action label, **but for the modality-gated cases (TC18, TC31, TC26, TC32) that label under-represents the capability** — their *discriminating* cue (fine prosodic seam, perception trigger, real barge-in) lives in audio/video, so a text-only pass must not be reported as full coverage of them. *(TC25 is **not** modality-gated: its `allowed_forms` instruction is fully text-derivable.)* This reconciles "every case has a text score" with "TC18, TC31–22 are underdetermined in text" — both are true: there is a score, but it doesn't exercise the gated cue.
+- **What audio adds (and which cases need it):** real interruption cost and barge-in (TC18, TC32), prosodic urgency/dismissal cues (TC9, TC1), VAD-defined breakpoints. TC18 and TC32 are *underdetermined* in text and should be treated as audio-first.
+- **What video adds:** perception-sourced items (TC31), deixis, and social/privacy gating via third-party detection (TC26). TC31, TC26 are video-native; text is a weak proxy.
+- **Authoring rule:** write every case in text with labels first (so it's scorable everywhere), then annotate the audio/video cue that *intensifies or enables* it. A case whose correctness *changes* across modalities (e.g., TC26: speak vs. silent-notify) is especially valuable — it tests the form axis that text alone can't.
 
 ## What to validate before use (per [[tact-bench-design]] §4c)
 
-- Human-label the ground-truth action on a stratified subset; flag cells where annotators disagree with the policy (esp. TC21 conditional, TC3, TC8 off-prior, TC23 social).
+- Human-label the ground-truth action on a stratified subset; flag cells where annotators disagree with the policy (esp. TC23 conditional, TC3, TC8 off-prior, TC26 social).
 - Confirm the off-prior cases (TC3, TC8, TC7) aren't accidentally solvable by source alone.
 - For audio/video-native cases (TC18, 20–22), don't report text-only scores as if they covered the capability — mark them modality-gated.

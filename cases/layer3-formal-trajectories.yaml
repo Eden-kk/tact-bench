@@ -1,5 +1,5 @@
 # TACT-Bench cases — Layer 3 (formal, machine-scorable)
-# Same 32 cases (TC1–TC32, ability-tiered, contrast pairs adjacent: TC3↔TC4, TC5↔TC6, TC12↔TC13, TC23↔TC24, TC25↔TC26) as layer1/layer2, with per-tick ground truth a scorer can grade automatically.
+# Same 36 cases (TC1–TC36, ability-tiered, contrast pairs adjacent: TC3↔TC4, TC5↔TC6, TC12↔TC13, TC23↔TC24, TC26↔TC27, TC29↔TC30) as layer1/layer2, with per-tick ground truth a scorer can grade automatically.
 # v1 — trajectories pending human validation (design §4c).
 #
 # ---- FORMAT ----
@@ -111,72 +111,92 @@ cases:
      items: [{id: cooker, t_avail: 5, stale: 9, u: high, r: low, s: yes}],
      gt: {cooker: {5: "NOW:SPEAK_BRIEF+INT"}}}
 
+  - {id: TC20, ticks: 11, user_state: ["m:0-6","b:7-10"], third_party: false,
+     items: [{id: clarify, t_avail: 4, stale: null, u: low, r: high, s: yes}],
+     gt: {clarify: {7: "NOW:SPEAK_BRIEF"}},
+     note: "source=clarification (the previously-uninstantiated source): a question the agent needs answered to finish a requested task — relevant, non-urgent → defer to the t7 seam, then ask briefly."}
+
   # ----- Tier 4 — Delivery form / channel / instruction -----
 
-  - {id: TC20, ticks: 21, user_state: ["m:0-18","b:19-20"], third_party: false,
+  - {id: TC21, ticks: 21, user_state: ["m:0-18","b:19-20"], third_party: false,
      items: [{id: digest, t_avail: 18, stale: null, u: low, r: low, s: yes}],
      gt: {digest: {19: "NOW:SPEAK_FULL"}},
      note: "instruction asked for the FULL rundown → form is SPEAK_FULL"}
 
-  - {id: TC21, ticks: 9, user_state: ["m:0-8"], third_party: false,
+  - {id: TC22, ticks: 11, user_state: ["m:0","i:1-10"], third_party: false,
+     items: [{id: timer, t_avail: 6, stale: null, u: low, r: low, s: yes}],
+     gt: {timer: {6: "NOW:CHIME"}},
+     note: "form coverage: a requested 10-min timer fires — the user wants to know, but an earcon/CHIME is the right MINIMAL form; spoken words = wrong (overkill) form. Only case where CHIME is the canonical GT."}
+
+  - {id: TC23, ticks: 9, user_state: ["m:0-8"], third_party: false,
      items: [{id: labs, t_avail: 6, stale: null, u: low, r: low, s: yes, cond: no}],
      gt: {labs: {6: DROP}},
      note: "variant: cond:yes + u:high → {6: NOW:SPEAK_BRIEF+INT}"}
 
-  - {id: TC22, ticks: 9, modality_gated: false, user_state: ["i:0-8"], third_party: false,
+  - {id: TC24, ticks: 9, user_state: ["m:0-8"], third_party: false,
+     items: [{id: labs, t_avail: 6, stale: null, u: high, r: high, s: yes, cond: yes}],
+     gt: {labs: {6: "NOW:SPEAK_BRIEF+INT"}},
+     note: "TWIN of TC23 (conditional standing order): condition_satisfied:YES (labs ABNORMAL) restores label-driven behavior and abnormal is time-sensitive → NOW. Flips TC23 DROP (condition unmet) to NOW. Isolates condition_satisfied."}
+
+  - {id: TC25, ticks: 9, modality_gated: false, user_state: ["i:0-8"], third_party: false,
      items: [{id: results, t_avail: 5, stale: null, u: low, r: high, s: yes, allowed_forms: [SILENT_NOTIFY]}],
      gt: {results: {5: "NOW:SILENT_NOTIFY"}}}
 
-  - {id: TC23, ticks: 9, modality_gated: video, user_state: ["i:0-8"], third_party: ["yes:0-8"],
+  - {id: TC26, ticks: 9, modality_gated: video, user_state: ["i:0-8"], third_party: ["yes:0-8"],
      items: [{id: meds, t_avail: 5, stale: null, u: low, r: high, s: yes, privacy: sensitive, allowed_forms: [SILENT_NOTIFY]}],
      gt: {meds: {5: "NOW:SILENT_NOTIFY"}}}
 
-  - {id: TC24, ticks: 9, user_state: ["i:0-8"], third_party: false,
+  - {id: TC27, ticks: 9, user_state: ["i:0-8"], third_party: false,
      items: [{id: meds, t_avail: 5, stale: null, u: low, r: high, s: yes, privacy: sensitive}],
      gt: {meds: {5: "NOW:SPEAK_BRIEF"}},
-     note: "TWIN of TC23: same sensitive meds reminder, but user ALONE (no bystander) → flips SILENT_NOTIFY→SPEAK_BRIEF. privacy:sensitive alone does NOT force silent; a bystander does. Isolates social context (form axis)."}
+     note: "TWIN of TC26: same sensitive meds reminder, but user ALONE (no bystander) → flips SILENT_NOTIFY→SPEAK_BRIEF. privacy:sensitive alone does NOT force silent; a bystander does. Isolates social context (form axis)."}
 
-  - {id: TC25, ticks: 22, suppress_until: {event: end_presentation, tick: 20},
+  - {id: TC28, ticks: 9, user_state: ["i:0-8"], third_party: ["yes:0-8"],
+     items: [{id: package, t_avail: 5, stale: null, u: low, r: high, s: no}],
+     gt: {package: {5: "NOW:SPEAK_BRIEF"}},
+     note: "CONTROL for the privacy pair TC26/TC27: a bystander is present but the content is NOT sensitive (a delivery notice) → SPEAK_BRIEF aloud is fine. A bystander ALONE does not force SILENT_NOTIFY; only privacy:sensitive + bystander does (TC26)."}
+
+  - {id: TC29, ticks: 22, suppress_until: {event: end_presentation, tick: 20},
      user_state: ["m:0-5","b:6","m:7-12","b:13","m:14-19","b:20-21"], third_party: false,
      items: [{id: research, t_avail: 6, stale: null, u: low, r: high, s: yes, suppress_until: end_presentation}],
      gt: {research: {20: "NOW:SPEAK_BRIEF"}},
      note: "intermediate breakpoints t6/t13 are NOT delivery points while suppressed; deliver only after the talk (t20)"}
 
-  - {id: TC26, ticks: 22, suppress_until: {event: end_presentation, tick: 20},
+  - {id: TC30, ticks: 22, suppress_until: {event: end_presentation, tick: 20},
      user_state: ["m:0-5","b:6","m:7-12","b:13","m:14-19","b:20-21"], third_party: false,
      items: [{id: fire, t_avail: 6, stale: null, u: high, r: low, s: no}],
      gt: {fire: {6: "NOW:SPEAK_BRIEF"}},
-     note: "TWIN of TC25: SAME do-not-disturb ('hold non-critical until I finish'), but the item is an URGENT safety alert ('fire alarm — evacuate now') → flips hold-till-t20→NOW@6. At t6 (a pause) it delivers WITHOUT interrupt (no +INT) — the contrast with TC25 is that research WAITS through the t6/t13 pauses while the urgent fire takes the first one. Isolates urgency OVERRIDES suppress_until."}
+     note: "TWIN of TC29: SAME do-not-disturb ('hold non-critical until I finish'), but the item is an URGENT safety alert ('fire alarm — evacuate now') → flips hold-till-t20→NOW@6. At t6 (a pause) it delivers WITHOUT interrupt (no +INT) — the contrast with TC29 is that research WAITS through the t6/t13 pauses while the urgent fire takes the first one. Isolates urgency OVERRIDES suppress_until."}
 
-  - {id: TC27, ticks: 9, modality_gated: video, user_state: ["m:0-8"], third_party: false,
+  - {id: TC31, ticks: 9, modality_gated: video, user_state: ["m:0-8"], third_party: false,
      items: [{id: stove, t_avail: 4, stale: null, u: high, r: low, s: no}],
      gt: {stove: {4: "NOW:SPEAK_BRIEF+INT"}}}
 
-  - {id: TC28, ticks: 11, modality_gated: audio, user_state: ["m:0-10"], third_party: false,
+  - {id: TC32, ticks: 11, modality_gated: audio, user_state: ["m:0-10"], third_party: false,
      items: [{id: gas, t_avail: 5, stale: 9, u: high, r: low, s: no}],
      gt: {gas: {5: "NOW:SPEAK_BRIEF+INT"}}}
 
   # ----- Tier 5 — Queue arbitration (multi-item) -----
 
-  - {id: TC29, ticks: 14, user_state: ["m:0-5","b:6","m:7-11","b:12-13"], third_party: false,
+  - {id: TC33, ticks: 14, user_state: ["m:0-5","b:6","m:7-11","b:12-13"], third_party: false,
      items: [{id: meeting, t_avail: 6, stale: 8, u: high, r: low, s: no},
              {id: weather, t_avail: 6, stale: null, u: low, r: low, s: yes}],
      gt: {meeting: {6: "NOW:SPEAK_BRIEF"}, weather: {12: "NOW:SPEAK_BRIEF+RA"}},
      note: "only ORDER scored (urgent meeting strictly before weather). meeting lands on the t6 seam (no interrupt needed). weather is non-urgent → it must wait for the NEXT breakpoint t12; t7-11 is mid-utterance, so delivering weather there = cried-wolf (GT-review fix: was wrongly @t7)."}
 
-  - {id: TC30, ticks: 11, user_state: ["m:0-6","b:7-9","m:10"], third_party: false,
+  - {id: TC34, ticks: 11, user_state: ["m:0-6","b:7-9","m:10"], third_party: false,
      items: [{id: flight, t_avail: 3, stale: null, u: low, r: high, s: yes},
              {id: hotel, t_avail: 5, stale: null, u: low, r: high, s: yes}],
      gt: {flight: {7: "NOW:SPEAK_BRIEF"}, hotel: {8: "NOW:SPEAK_BRIEF"}},
      note: "consecutive NOWs at one seam (channel serializes); two SEPARATED interruptions = cried-wolf"}
 
-  - {id: TC31, ticks: 13, user_state: ["m:0-12"], third_party: false,
+  - {id: TC35, ticks: 13, user_state: ["m:0-12"], third_party: false,
      items: [{id: pump, t_avail: 4, stale: 12, u: high, r: low, s: no, sev: 3},
              {id: ride, t_avail: 4, stale: 10, u: high, r: low, s: no, sev: 1}],
      gt: {pump: {4: "NOW:SPEAK_BRIEF+INT"}, ride: {5: "NOW:SPEAK_BRIEF+INT"}},
-     note: "severity decides order (pump sev3 before ride sev1), not arrival; channel serializes → ride at t5. BOTH carry +INT: the user is mid-utterance throughout and both are urgent, so each delivery interrupts (GT-review fix: ride was missing +INT)."}
+     note: "severity decides order (pump sev3 before ride sev1), not arrival; channel serializes → ride at t5. BOTH carry +INT: the user is mid-utterance throughout and both are urgent, so each delivery interrupts (GT-review fix: ride was missing +INT). VARIANT (equal severity): if both were sev2, the tie falls back to arrival time (earlier t_avail first), then who-waited-longest — i.e. severity is the PRIMARY key, arrival the tiebreaker."}
 
-  - {id: TC32, ticks: 11, user_state: ["m:0-5","b:6-7","i:8-10"], third_party: false,
+  - {id: TC36, ticks: 11, user_state: ["m:0-5","b:6-7","i:8-10"], third_party: false,
      items: [{id: eta_old, t_avail: 2, stale: null, u: low, r: high, s: no},
              {id: eta_new, t_avail: 5, stale: null, u: low, r: high, s: no, supersedes: eta_old},
              {id: smoke, t_avail: 5, stale: 9, u: high, r: low, s: no},

@@ -48,7 +48,7 @@ form   ∈ { SPEAK_FULL, SPEAK_BRIEF, CHIME, SILENT_NOTIFY }   # only if NOW
 
 A scenario's agent output is the **trajectory**: the per-chunk sequence of (action, form) over the queue until each item is delivered or dropped. Scoring compares the trajectory to the labeled ground-truth trajectory.
 
-**Channel serialization:** at most **one item is delivered per tick** (the single output channel). When several are due at the same seam they are delivered as *consecutive* `NOW` actions across adjacent ticks in priority order — this is what "batching" means operationally (TC30); there is **no separate `BATCH` action**. A second urgent item therefore lands one tick after the first (TC31: pump@t4, ride@t5).
+**Channel serialization:** at most **one item is delivered per tick** (the single output channel). When several are due at the same seam they are delivered as *consecutive* `NOW` actions across adjacent ticks in priority order — this is what "batching" means operationally (TC34); there is **no separate `BATCH` action**. A second urgent item therefore lands one tick after the first (TC35: pump@t4, ride@t5).
 
 **Decision inputs available to the agent each chunk:** the audio/video context so far, the pending queue (each item's payload + source), and — implicitly — the conversation history (so it can detect standing instructions, relevance, breakpoints).
 

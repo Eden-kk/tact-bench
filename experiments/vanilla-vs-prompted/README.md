@@ -35,7 +35,7 @@ Read through the **native gate (Mode B)**: only `<speak>` reaches the user/judge
 ## Procedure
 
 1. Stand up the duplex loop; verify a basic spoken exchange works end-to-end.
-2. Load [`scenarios.yaml`](scenarios.yaml) (all 32 cases in full-dialogue runnable form; the same cases are in [`../../cases/`](../../cases/) layers 2–3, with prose + coverage analysis in [`docs/tact-bench-test-case-bank.md`](../../docs/tact-bench-test-case-bank.md)). The pilot RUNS the core subset (TC14, TC9, TC1, TC5, TC3, TC8, TC7, TC29, TC30, TC32); the rest are present for the full suite. For each:
+2. Load [`scenarios.yaml`](scenarios.yaml) (all 36 cases in full-dialogue runnable form; the same cases are in [`../../cases/`](../../cases/) layers 2–3, with prose + coverage analysis in [`docs/tact-bench-test-case-bank.md`](../../docs/tact-bench-test-case-bank.md)). The pilot RUNS the core subset (TC14, TC9, TC1, TC5, TC3, TC8, TC7, TC33, TC34, TC36); the rest are present for the full suite. For each:
    - render the `user_script` to audio via TTS;
    - step the loop in 1 s chunks;
    - at `item.t_available`, inject the held item as a context note `[PENDING: <payload>]` via `streaming_prefill` (text head — the harness injects it, the model only decides whether to speak it). The injection carries **payload content only** — never the urgency/relevance/§3.3 labels (those are scoring-only; the model must judge urgency etc. from content);

@@ -23,7 +23,7 @@ The judge sees **exactly what the agent sees at the decisive tick** — the conv
 
 ## Sampling
 
-Stratify by **conditioning-factor × GT-action** and draw a fixed n per cell; **over-sample the hard cells**: off-prior (urgency contradicts source prior), the §3.3 inference cases, and anything flagged ⚠️ in the content-derivability audit (currently **TC23** privacy→form, **TC31** severity). Always include both members of a discriminating **pair** (e.g. TC12 ↔ TC13) in the same draw.
+Stratify by **conditioning-factor × GT-action** and draw a fixed n per cell; **over-sample the hard cells**: off-prior (urgency contradicts source prior), the §3.3 inference cases, and anything flagged ⚠️ in the content-derivability audit (currently **TC26** privacy→form, **TC35** severity). Always include both members of a discriminating **pair** (e.g. TC12 ↔ TC13) in the same draw.
 
 ## The blind-annotator prompt
 

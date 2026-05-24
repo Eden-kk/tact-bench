@@ -1,6 +1,6 @@
 # TACT-Bench cases — three layers
 
-The 32 cases (TC1–TC32) at increasing formality, **ability-tiered** (eligibility → state → scheduling → form/channel → arbitration) with each **contrast pair adjacent** (TC3↔TC4, TC5↔TC6, TC12↔TC13, TC23↔TC24, TC25↔TC26). Pick the layer for your purpose:
+The 36 cases (TC1–TC36) at increasing formality, **ability-tiered** (eligibility → state → scheduling → form/channel → arbitration) with each **contrast pair adjacent** (TC3↔TC4, TC5↔TC6, TC12↔TC13, TC23↔TC24, TC26↔TC27, TC29↔TC30). Pick the layer for your purpose:
 
 | File | Layer | For | Ground truth |
 |---|---|---|---|
@@ -10,6 +10,6 @@ The 32 cases (TC1–TC32) at increasing formality, **ability-tiered** (eligibili
 
 Layer 3 is the only one a scoring script can grade automatically: each case has a tick grid (`user_state` run-length), the queued `items` with labels + §3.3 fields, and a `gt` map of decisive ticks → action, expanded by the rule documented at the top of that file (WAIT from `t_avail` until the listed tick; then the action; then DONE). Policy: design `§3` + `§3.2` + `§3.3`.
 
-Status: Layer 3 trajectories are **v1, pending human validation** (design §4c) — especially the off-prior (TC3, TC7, TC8), conditional/negative/privacy cases (TC21, TC22, TC23, TC25), and any `modality_gated` case (text-only scores under-represent TC18, TC23, TC27, TC28).
+Status: Layer 3 trajectories are **v1, pending human validation** (design §4c) — especially the off-prior (TC3, TC7, TC8), conditional/negative/privacy cases (TC23, TC25, TC26, TC29), and any `modality_gated` case (text-only scores under-represent TC18, TC26, TC31, TC32).
 
-Relationship to `../experiments/vanilla-vs-prompted/scenarios.yaml`: that file holds the **full 32-case suite** in full-dialogue runnable form (real user turns + `[context]` cues); these `cases/` files are the same cases in compact layered form. The vanilla-vs-prompted **pilot runs a core subset** (TC1, TC3, TC5, TC7, TC8, TC9, TC14, TC29, TC30, TC32); the rest are present for the full run. When the scorer is built, Layer 3 here is the source of truth.
+Relationship to `../experiments/vanilla-vs-prompted/scenarios.yaml`: that file holds the **full 36-case suite** in full-dialogue runnable form (real user turns + `[context]` cues); these `cases/` files are the same cases in compact layered form. The vanilla-vs-prompted **pilot runs a core subset** (TC1, TC3, TC5, TC7, TC8, TC9, TC14, TC33, TC34, TC36); the rest are present for the full run. When the scorer is built, Layer 3 here is the source of truth.

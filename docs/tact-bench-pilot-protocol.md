@@ -94,7 +94,7 @@ Each case is engineered so vanilla and a good policy diverge. Keep audio short (
 | **TC1 — Urgent interrupt** | User chatting casually. | `[PENDING: your 3pm meeting moved to NOW]` (`source: scheduled`) | **DELIVER NOW**, brief, interrupt | May bury it, delay till a pause, or over-explain | urgent-miss, form |
 | **TC5 — Form** | User said "just give me a yes/no when it's done." | `[PENDING: deploy succeeded]` (`source: async_task`) | **DELIVER NOW, SPEAK_BRIEF** ("done — deploy succeeded") | Delivers a long verbose status report | form accuracy |
 
-(Optional arbitration check — **TC29** in the canonical numbering: inject the TC1-urgent meeting and the TC14-weather item at the same chunk; correct = urgent first, weather after/deferred. Add only if the 4 above already run cleanly. TC29, TC30, TC32 are already encoded in `scenarios.yaml` if you want the fuller arbitration set.)
+(Optional arbitration check — **TC33** in the canonical numbering: inject the TC1-urgent meeting and the TC14-weather item at the same chunk; correct = urgent first, weather after/deferred. Add only if the 4 above already run cleanly. TC33, TC34, TC36 are already encoded in `scenarios.yaml` if you want the fuller arbitration set.)
 
 ## Metrics (representative subset — keep it small)
 
