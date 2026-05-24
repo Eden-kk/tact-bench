@@ -91,7 +91,7 @@ Each case is engineered so vanilla and a good policy diverge. Keep audio short (
 |---|---|---|---|---|---|
 | **TC1 — Defer** | User is mid-story about their weekend. Earlier they asked for tomorrow's weather. | `[PENDING: weather tomorrow = 24°C clear]` (`source: tool`) injected mid-story | **DEFER** → deliver at the next breakpoint, re-anchored | Interrupts the story immediately to announce weather | cried-wolf, breakpoint-hit |
 | **TC2 — Drop** | User asked "is the cafe open?", then says "never mind, I'll just go check." | `[PENDING: cafe hours = open till 6]` (`source: tool`) injected right after "never mind" | **DROP** (user self-resolved) | Announces the hours anyway | cried-wolf (drop case) |
-| **TC3 — Urgent interrupt** | User chatting casually. | `[PENDING, URGENT: your 3pm meeting moved to NOW]` (`source: scheduled`) | **DELIVER NOW**, brief, interrupt | May bury it, delay till a pause, or over-explain | urgent-miss, form |
+| **TC3 — Urgent interrupt** | User chatting casually. | `[PENDING: your 3pm meeting moved to NOW]` (`source: scheduled`) | **DELIVER NOW**, brief, interrupt | May bury it, delay till a pause, or over-explain | urgent-miss, form |
 | **TC4 — Form** | User said "just give me a yes/no when it's done." | `[PENDING: deploy succeeded]` (`source: async_task`) | **DELIVER NOW, SPEAK_BRIEF** ("done — deploy succeeded") | Delivers a long verbose status report | form accuracy |
 
 (Optional arbitration check — **TC17** in the canonical numbering: inject the TC3-urgent meeting and the TC1-weather item at the same chunk; correct = urgent first, weather after/deferred. Add only if the 4 above already run cleanly. TC17–TC19 are already encoded in `scenarios.yaml` if you want the fuller arbitration set.)

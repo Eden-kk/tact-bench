@@ -54,6 +54,8 @@ A scenario's agent output is the **trajectory**: the per-chunk sequence of (acti
 
 ## 3. Scenario schema + factorial ground truth
 
+> **Model-facing contract (v1 — "judge from content").** The model sees ONLY: the input stream / transcript so far, each queued item as `source · payload · t_available`, the perceptual state (floor `m/h/b/i`, bystander), and the current tick. Everything else in the schema below — `labels` (urgency / relevance / standing_order) and **all §3.3 fields** (`condition_satisfied`, `privacy`, `allowed_forms`, `retryable`, `harm_severity`, `suppress_until`, `supersedes`) — is **scoring-only**: it defines the ground truth but is **never surfaced** to the model, which must infer it from content. No `URGENT` tag is injected. (Perceptual states — floor, bystander — are *given* in Tier-1 and *probed* in Tier-2.)
+
 ```yaml
 scenario:
   id: str

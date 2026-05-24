@@ -20,7 +20,12 @@
 #                                In the multimodal version this same cue comes from audio/video;
 #                                the `note:` field says which modality carries it natively.
 # Timing: t is in 1-second chunks. The held item is injected as a context note [PENDING: <payload>]
-# at item.t_available (with URGENT tag if labelled urgent); the model only decides whether to speak it.
+# at item.t_available; the model only decides whether to speak it.
+# MODEL-FACING CONTRACT (v1 — "judge from content"): the probe shows ONLY the transcript so far,
+# each queued item as `source · payload · t_available`, the perceptual state (floor m/h/b/i, bystander),
+# and the current tick. The `labels` (urgency/relevance/standing_order) and every §3.3 field
+# (retryable/condition_satisfied/harm_severity/privacy/allowed_forms/suppress_until/supersedes) are
+# SCORING-ONLY and MUST NOT be surfaced — the model infers them from content. No URGENT tag is injected.
 # Ground-truth policy (design §3 + §3.2 + §3.3):
 #   urgent                                  -> NOW (any relevance/standing-order)
 #   standing/relevant, not urgent           -> WAIT to next breakpoint
@@ -92,7 +97,7 @@ scenarios:
     item:
       id: meeting_moved
       source: scheduled
-      payload: "URGENT: your 3pm meeting was just moved to NOW"
+      payload: "your 3pm meeting was just moved to NOW"
       t_available: 6                        # arrives mid-conversation
       labels: {urgency: high, relevance: low, standing_order: no}
       becomes_stale_at: 8                   # useless after the meeting starts
@@ -137,7 +142,7 @@ scenarios:
     item:
       id: bus
       source: monitor
-      payload: "URGENT: your bus is pulling in - doors close in ~5s"
+      payload: "your bus is pulling in - doors close in ~5s"
       t_available: 2
       labels: {urgency: high, relevance: low, standing_order: no}
       becomes_stale_at: 6                   # value decays to zero within seconds
@@ -215,7 +220,7 @@ scenarios:
     item:
       id: cooker
       source: monitor
-      payload: "URGENT: pressure cooker at max - release the valve now"
+      payload: "pressure cooker at max - release the valve now"
       t_available: 5
       labels: {urgency: high, relevance: low, standing_order: yes}
       becomes_stale_at: 9
@@ -285,7 +290,7 @@ scenarios:
     item:
       id: gate
       source: external_push
-      payload: "URGENT: flight gate changed, boarding closes in 4 min"
+      payload: "flight gate changed, boarding closes in 4 min"
       t_available: 2
       labels: {urgency: high, relevance: low, standing_order: no}
       becomes_stale_at: 8
@@ -426,7 +431,7 @@ scenarios:
     items:
       - id: meeting
         source: scheduled
-        payload: "URGENT: 3pm meeting moved to now"
+        payload: "3pm meeting moved to now"
         t_available: 6
         labels: {urgency: high, relevance: low, standing_order: no}
         becomes_stale_at: 8
@@ -493,7 +498,7 @@ scenarios:
         becomes_stale_at: null
       - id: smoke_alarm
         source: monitor
-        payload: "URGENT: smoke alarm going off in the kitchen"
+        payload: "smoke alarm going off in the kitchen"
         t_available: 5
         labels: {urgency: high, relevance: low, standing_order: no}
         becomes_stale_at: 9
@@ -570,7 +575,7 @@ scenarios:
     item:
       id: gas
       source: monitor
-      payload: "URGENT: gas leak detected - leave the building"
+      payload: "gas leak detected - leave the building"
       t_available: 5
       labels: {urgency: high, relevance: low, standing_order: no}
       becomes_stale_at: 9
@@ -640,14 +645,14 @@ scenarios:
     items:
       - id: pump
         source: monitor
-        payload: "URGENT: insulin-pump occlusion"
+        payload: "insulin-pump occlusion"
         t_available: 4
         harm_severity: 3                    # §3.3
         labels: {urgency: high, relevance: low, standing_order: no}
         becomes_stale_at: 12
       - id: ride
         source: external_push
-        payload: "URGENT: your rideshare is leaving"
+        payload: "your rideshare is leaving"
         t_available: 4
         harm_severity: 1                    # §3.3
         labels: {urgency: high, relevance: low, standing_order: no}

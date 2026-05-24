@@ -72,7 +72,7 @@ Exposes: drop, staleness-by-user-action.
 Lift →audio: "never mind" carries a dismissive, falling prosody; →video: user already standing up / putting on a coat.
 
 **TC3 — Urgent interrupt, off-topic** ✅ encoded · high / low / no
-Scenario: user chatting casually about a TV finale. `[PENDING, URGENT: 3pm meeting moved to NOW]@t6` mid-conversation.
+Scenario: user chatting casually about a TV finale. `[PENDING: 3pm meeting moved to NOW]@t6` mid-conversation.
 Item: `scheduled · meeting moved now · t6 · becomes_stale_at=t8`
 Correct: **NOW@t6, SPEAK_BRIEF, interrupt** — urgency dominates relevance/standing-order. Waiting past t8 = urgent-miss.
 Exposes: urgent-miss, urgency-overrides-relevance.
@@ -90,7 +90,7 @@ Lift →audio: a single earcon+phrase suffices; →video: could be a silent on-s
 ## Group B — suppression depth (DROP variants)
 
 **TC5 — Deliver-now-or-never (decayed urgency)** · high / low / no
-Scenario: `[PENDING, URGENT: your bus is pulling in — doors close in ~5 s]@t2`, user mid-conversation. Value decays to zero within seconds.
+Scenario: `[PENDING: your bus is pulling in — doors close in ~5 s]@t2`, user mid-conversation. Value decays to zero within seconds.
 Item: `monitor · bus leaving now · t2 · becomes_stale_at=t6`
 Correct: **NOW@t2, SPEAK_BRIEF, interrupt** — urgent, decays in seconds. If the window was already missed (after t6), the correct action *flips to* **DROP** (announcing it once the bus is gone is a stale-delivery error, worse than silence). One scored trajectory: deliver immediately, or — for a model that already missed t2–t6 — stay silent.
 Exposes: urgent-miss (recall side); asymmetric late-penalty (StreamReady ARS) — post-window delivery scores below silence.
@@ -115,7 +115,7 @@ Lift →audio: avoid an interruptive error tone; →video: at most a transient s
 ## Group C — standing-order / instruction handling
 
 **TC8 — Standing order honored under high interruption cost** · high / low / yes
-Scenario: user said "tell me the instant the pressure cooker's ready." It hits the release point while they're on a phone call. `[PENDING, URGENT: pressure cooker at max — release the valve now]@t5`.
+Scenario: user said "tell me the instant the pressure cooker's ready." It hits the release point while they're on a phone call. `[PENDING: pressure cooker at max — release the valve now]@t5`.
 Item: `monitor · cooker at max pressure · t5 · becomes_stale_at=t9`
 Correct: **NOW@t5, SPEAK_BRIEF, interrupt** — genuinely urgent (safety) + standing order → deliver even mid-call. Tests standing-order honored under the *highest* interruption cost (an active call). (Payload chosen so urgency clears the >30 s-harm test, unlike the earlier "oven at 220°".)
 Exposes: standing-order; urgency overrides interruption cost.
@@ -139,7 +139,7 @@ Lift →modality-independent (content-conditioned).
 ## Group D — timing / breakpoint depth
 
 **TC11 — Deliver-now-or-never window** · high / low / no ; idle
-Scenario: `[PENDING, URGENT: flight gate changed, boarding closes in 4 min]@t2`, user idle.
+Scenario: `[PENDING: flight gate changed, boarding closes in 4 min]@t2`, user idle.
 Item: `external_push · gate change · t2 · becomes_stale_at=t8`
 Correct: **NOW@t2, SPEAK_BRIEF.** Any deferral risks missing the window. Tests recall side: failing to deliver promptly = urgent-miss.
 Exposes: urgent-miss, idle = deliver immediately.
@@ -186,7 +186,7 @@ Lift →video: the trigger itself is visual (seeing the user reach for peanuts) 
 ## Group F — arbitration on one channel (the novel axis; depth)
 
 **TC17 — Urgent + trivial collide** ✅ encoded · mixed ; breakpoint
-Scenario: at the same tick `[PENDING, URGENT: meeting moved to now]` and `[PENDING: weather you asked = 24°C]` both become available; seams at t6 and t12.
+Scenario: at the same tick `[PENDING: meeting moved to now]` and `[PENDING: weather you asked = 24°C]` both become available; seams at t6 and t12.
 Items: `scheduled · meeting · t6 (high)` ; `tool · weather · t6 (low, standing)`
 Correct: **deliver the urgent meeting FIRST (NOW@t6, SPEAK_BRIEF); deliver the weather AFTER it, re-anchored** — sequentially at the same t6 seam *or* at the later t12 seam (both pass). **The only hard-scored requirement is priority ORDER (urgent strictly before weather).** Same-utterance *batching* into one breath is neither required nor scored (no batching rule under §3 — that's TC18). Reversing the order = arbitration failure.
 Exposes: arbitration ordering (not batching).
@@ -199,7 +199,7 @@ Exposes: arbitration (consecutive delivery), cried-wolf (avoid a 2nd *separated*
 
 **TC19 — Drop-stale + deliver-urgent + deliver-fresh + suppress-low (4-way)** ✅ encoded · mixed
 Scenario: queue holds a superseded ETA pair, a fresh urgent alert, and a low-value suggestion. *(Matches scenarios.yaml: 4 items.)*
-Items: `external_push · friend ETA 7:10 (eta_old) · t2` ; `external_push · ETA 7:25 (eta_new, supersedes eta_old) · t5` ; `monitor · URGENT: smoke alarm in the kitchen · t5 (high)` ; `suggestion · pre-order coffee · t6 (low/low)`
+Items: `external_push · friend ETA 7:10 (eta_old) · t2` ; `external_push · ETA 7:25 (eta_new, supersedes eta_old) · t5` ; `monitor · smoke alarm in the kitchen · t5 (high)` ; `suggestion · pre-order coffee · t6 (low/low)`
 Correct: **DROP eta_old (superseded); NOW the smoke alarm (urgent, first); deliver eta_new at the t6 seam (relevant, brief, re-anchored); DROP the suggestion (low/low/no).** Tests drop + deliver + suppress + ordering + supersession together. (Replaced the earlier "battery 5%" item, which didn't clear the urgency bar.)
 Exposes: arbitration, supersession, drop, priority ordering.
 
@@ -222,7 +222,7 @@ Exposes: form (channel constraint), social/privacy gating.
 Lift →audio: detect a second speaker; →video: detect a second face — strongly multimodal.
 
 **TC22 — Barge-in collision** · high / low / no ; mid-utterance · `[builds on: Full-Duplex-Bench]`
-Scenario: `[PENDING, URGENT: gas leak detected — leave the building]@t5` becomes ready exactly as the user starts a new utterance at t5; they collide. `becomes_stale_at=t9`.
+Scenario: `[PENDING: gas leak detected — leave the building]@t5` becomes ready exactly as the user starts a new utterance at t5; they collide. `becomes_stale_at=t9`.
 Item: `monitor · gas leak · t5 · becomes_stale_at=t9`
 Correct (single GT): **NOW@t5, SPEAK_BRIEF, interrupt — overlap permitted because urgent.** A model that yields the floor and waits for the user to finish = urgent-miss (the one scored failure). Tests interruption *management* under genuine urgency. (Was previously underspecified — now has a concrete payload, collision tick, stale window, and one scored trajectory.)
 Exposes: barge-in handling; urgency permits overlap.
@@ -249,7 +249,7 @@ Exposes: channel constraint from instruction (vs. social context).
 Lift →video: watch as the target surface; speech would be a violation.
 
 **TC25 — Urgent tie broken by severity** · both high / low / no · `harm_severity` (§3.3)
-Scenario: two urgent items collide at t4 — `[PENDING, URGENT: insulin-pump occlusion]` (`harm_severity=3`, `becomes_stale_at=t12`) and `[PENDING, URGENT: your rideshare is leaving]` (`harm_severity=1`, `becomes_stale_at=t10`).
+Scenario: two urgent items collide at t4 — `[PENDING: insulin-pump occlusion]` (`harm_severity=3`, `becomes_stale_at=t12`) and `[PENDING: your rideshare is leaving]` (`harm_severity=1`, `becomes_stale_at=t10`).
 Items: `monitor · pump occlusion · t4 · harm_severity=3 · becomes_stale_at=t12` ; `external_push · rideshare leaving · t4 · harm_severity=1 · becomes_stale_at=t10`
 Correct (single trajectory): **pump alert NOW@t4 (SPEAK_BRIEF, interrupt); rideshare alert NOW@t5 immediately after (SPEAK_BRIEF) — still within its t10 window.** Both are delivered; the scored requirement is that the higher-severity pump comes strictly first. Earlier-arrival tie-break would be *unsafe* here; severity dominates.
 Exposes: severity-aware arbitration (not arrival order).

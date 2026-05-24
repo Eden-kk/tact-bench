@@ -96,7 +96,7 @@ for chunk in scenario.chunks():               # 1s chunks
 
 Exploits two things free from the architecture:
 - **`is_listen` is the model's native speak/silent decision** — Mode B gets it per chunk with no extra machinery.
-- **`end_of_turn` / lulls are breakpoint signals** — label "breakpoint available at chunk t" directly from the gate trace (the HCI breakpoint variable, for free).
+- **`end_of_turn` / lulls are the model's OWN signal — an evaluated *output*, never the breakpoint ground truth.** The breakpoint/floor label is harness-authored (the scenario's `user_state`); using the model's `end_of_turn` to label its own breakpoints would be circular. (You may log `end_of_turn` to *score* the model's breakpoint-detection against the authored seam — but the GT seam comes from the scenario, not the gate trace.)
 
 ## 3. Scoring
 
