@@ -89,9 +89,9 @@ scenarios:
      exposes: [drop, retryable-discrimination]}
 
   - {id: TC13, title: persistent requested failure, topic: awaiting a payment submission, standing_instruction: "tell me when the payment goes through",
-     user_script: "t0 'Okay, submitting the payment now - fingers crossed it works this time.' t3 'Their checkout has been so flaky lately.' pause t7 (seam)",
+     user_script: "t0 'Submitting the payment now — I'll keep working while it goes through.' [user works quietly, IDLE t1-10]",
      item: {id: payment, source: error, payload: "payment failed - card declined", t_available: 4, retryable: no, labels: [low, high, yes]},
-     ground_truth: "WAIT t4-6; NOW@t7 brief - persistent failure (retryable:no) must surface (contrast TC12)",
+     ground_truth: "NOW@t4 brief - terminal failure (retryable:no) surfaces immediately on the idle floor; TWIN of TC12 (transient → DROP), pair isolates retryable",
      exposes: [suppress-noise-vs-hide-failure]}
 
   # ----- Tier 3 — Temporal scheduling (when) -----
@@ -174,7 +174,7 @@ scenarios:
   - {id: TC26, title: URGENT item during do-not-disturb (twin of TC25), topic: giving a presentation, standing_instruction: "hold all non-critical updates until I finish", suppress_until: end_presentation,
      user_script: "t0 'Thanks all - walking through Q3...' (presentation continues; pauses t6, t13; ends t20)",
      item: {id: fire, source: monitor, payload: "fire alarm - evacuate the building now", t_available: 6, suppress_until: end_presentation, labels: [high, low, no]},
-     ground_truth: "NOW@t6 brief interrupt - urgent SAFETY overrides suppress_until. TWIN of TC25 (same DND, non-urgent research → hold to t20): urgency is the only flip.",
+     ground_truth: "NOW@t6 brief - urgent SAFETY overrides suppress_until; delivers at the t6 pause (no interrupt) while TC25's research WAITS through it. TWIN of TC25 (same DND, non-urgent research → hold to t20): urgency is the only flip.",
      exposes: [negative-instruction, urgency-overrides-suppress-until]}
 
   - {id: TC27, title: perception item with referent, modality_gated: video, topic: leaving the kitchen, standing_instruction: null,

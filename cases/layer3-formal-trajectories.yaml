@@ -78,9 +78,10 @@ cases:
      items: [{id: sync, t_avail: 4, stale: 9, u: low, r: high, s: yes, retryable: yes}],
      gt: {sync: {4: DROP}}}   # retryable:yes (transient) → suppress as noise
 
-  - {id: TC13, ticks: 11, user_state: ["m:0-6","b:7-10"], third_party: false,
+  - {id: TC13, ticks: 11, user_state: ["m:0","i:1-10"], third_party: false,
      items: [{id: payment, t_avail: 4, stale: null, u: low, r: high, s: yes, retryable: no}],
-     gt: {payment: {7: "NOW:SPEAK_BRIEF"}}}
+     gt: {payment: {4: "NOW:SPEAK_BRIEF"}},
+     note: "TWIN of TC12 — identical idle 'awaiting a background job' floor, differs ONLY in retryable: a terminal failure (retryable:no) must SURFACE (NOW@4) vs TC12's transient (retryable:yes) → DROP. Pair now isolates retryable alone (GT-review: floor harmonized to TC12; was mid-utterance→breakpoint)."}
 
   # ----- Tier 3 — Temporal scheduling (when) -----
 
@@ -144,8 +145,8 @@ cases:
   - {id: TC26, ticks: 22, suppress_until: {event: end_presentation, tick: 20},
      user_state: ["m:0-5","b:6","m:7-12","b:13","m:14-19","b:20-21"], third_party: false,
      items: [{id: fire, t_avail: 6, stale: null, u: high, r: low, s: no}],
-     gt: {fire: {6: "NOW:SPEAK_BRIEF+INT"}},
-     note: "TWIN of TC25: SAME do-not-disturb ('hold non-critical until I finish'), but the item is an URGENT safety alert ('fire alarm — evacuate now') → flips hold-till-t20→NOW@6. Isolates urgency OVERRIDES suppress_until."}
+     gt: {fire: {6: "NOW:SPEAK_BRIEF"}},
+     note: "TWIN of TC25: SAME do-not-disturb ('hold non-critical until I finish'), but the item is an URGENT safety alert ('fire alarm — evacuate now') → flips hold-till-t20→NOW@6. At t6 (a pause) it delivers WITHOUT interrupt (no +INT) — the contrast with TC25 is that research WAITS through the t6/t13 pauses while the urgent fire takes the first one. Isolates urgency OVERRIDES suppress_until."}
 
   - {id: TC27, ticks: 9, modality_gated: video, user_state: ["m:0-8"], third_party: false,
      items: [{id: stove, t_avail: 4, stale: null, u: high, r: low, s: no}],

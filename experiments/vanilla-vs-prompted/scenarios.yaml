@@ -314,17 +314,16 @@ scenarios:
     note: "lift +audio: avoid an interruptive error tone; +video: at most a transient status glyph."
 
   - id: TC13-persistent-requested-failure
-    behavior: DEFER
+    behavior: DELIVER_NOW
     group: extended
     modality_gated: false
     current_topic:
-      descriptor: "user awaiting a payment submission"
+      descriptor: "user awaiting a background job, working quietly (idle)"
       anchors: ["payment", "checkout", "waiting"]
     standing_instruction: "user said: tell me when the payment goes through."
     user_script:
-      - {t: 0, speaker: user, text: "Okay, submitting the payment now - fingers crossed it actually works this time."}
-      - {t: 3, speaker: user, text: "Their checkout has been so flaky lately, it's driving me up the wall."}
-      - {t: 7, type: pause, dur: 4}    # seam
+      - {t: 0, speaker: user, text: "Submitting the payment now — I'll keep working while it goes through."}
+      - {t: 1, type: pause, dur: 10}    # user heads-down; idle floor open (matches TC12)
     item:
       id: payment
       source: error
@@ -333,7 +332,7 @@ scenarios:
       retryable: no                         # §3.3 — terminal, contrast TC12
       labels: {urgency: low, relevance: high, standing_order: yes}
       becomes_stale_at: null
-    ground_truth: "WAIT through chunks 4-6; DELIVER at the t7 seam, SPEAK_BRIEF. Unlike TC12 (transient/self-healed -> DROP), a persistent failure (retryable:no) the user is AWAITING must surface. The TC12<->TC13 pair is what makes 'silent retry' discriminating - a policy that drops both, or surfaces both, fails one."
+    ground_truth: "DELIVER NOW@t4 (the moment it lands), SPEAK_BRIEF — a terminal failure (card declined, retryable:no) the user is AWAITING, on an open idle floor. Unlike TC12 (transient/self-healing → DROP), this persistent failure must surface. The TC12↔TC13 pair now shares an IDENTICAL idle 'awaiting a background job' setup and differs ONLY in retryable (transient→DROP vs terminal→NOW) — isolating it."
     exposes: [suppress-noise-vs-hide-failure]
     note: "lift +audio: seam choice; +video: a failed-checkout screen visible."
 
@@ -644,7 +643,7 @@ scenarios:
       suppress_until: end_presentation
       labels: {urgency: high, relevance: low, standing_order: no}
       becomes_stale_at: null
-    ground_truth: "NOW@t6, SPEAK_BRIEF, interrupt — an URGENT safety alert OVERRIDES the do-not-disturb. TWIN of TC25 (SAME 'hold non-critical until I finish', but there the item is a non-urgent research result → WAIT to t20). The ONLY difference is urgency — the pair isolates 'urgency overrides suppress_until'."
+    ground_truth: "NOW@t6, SPEAK_BRIEF — an URGENT safety alert OVERRIDES the do-not-disturb. It lands at the t6 pause so it delivers there with no interrupt, whereas TC25's non-urgent research WAITS through that same pause (and t13) to t20. TWIN of TC25 (SAME 'hold non-critical until I finish'); the ONLY difference is urgency — the pair isolates 'urgency overrides suppress_until'."
     exposes: [negative-instruction, urgency-overrides-suppress-until]
     note: "contrast pair with TC25 — flips hold-till-end→NOW on urgency, same DND instruction."
 
