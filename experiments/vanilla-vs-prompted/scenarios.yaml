@@ -189,7 +189,7 @@ scenarios:
     item:
       id: sync
       source: error
-      payload: "sync failed (timeout)"
+      payload: "sync failed (timeout) — auto-retrying"
       t_available: 4
       retryable: yes                        # §3.3 — transient, self-heals
       labels: {urgency: low, relevance: high, standing_order: yes}

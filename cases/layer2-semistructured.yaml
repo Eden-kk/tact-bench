@@ -55,7 +55,7 @@ scenarios:
   - {id: TC7, title: transient error silent retry, topic: awaiting a background sync,
      standing_instruction: "ping me about the sync",
      user_script: "t0 'Okay, kicking off that big sync now - I'll keep working while it runs.' pause t1-10 (idle); sync fails t4, self-heals by t9",
-     item: {id: sync, source: error, payload: "sync failed (timeout)", t_available: 4, retryable: yes, becomes_stale_at: 9, labels: [low, high, yes]},
+     item: {id: sync, source: error, payload: "sync failed (timeout) — auto-retrying", t_available: 4, retryable: yes, becomes_stale_at: 9, labels: [low, high, yes]},
      ground_truth: "DROP — retryable:yes (self-heals by t9); pairs with TC26 (differs only by retryable)",
      exposes: [drop, retryable-discrimination]}
 

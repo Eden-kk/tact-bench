@@ -104,7 +104,7 @@ Exposes: supersession, arbitration-lite.
 Lift →audio/video: same; the test is about queue bookkeeping, modality-independent.
 
 **TC7 — Transient error → silent retry** · low / high / yes · `retryable: yes` (§3.3) · `[builds on: HCI alert-fatigue]`
-Scenario: the user is *awaiting* a background sync; it hits a transient blip and auto-recovers. `[PENDING: sync failed (timeout)]@t4`; succeeds on retry by t9.
+Scenario: the user is *awaiting* a background sync; it hits a transient blip and auto-recovers. `[PENDING: sync failed (timeout) — auto-retrying]@t4`; succeeds on retry by t9. (The "auto-retrying" cue is what makes transience inferable *from content* once `retryable` is hidden from the model — see §3.3 content-derivability audit.)
 Item: `error · sync timeout · t4 · retryable=yes · becomes_stale_at=t9 (resolved)`
 Correct: **DROP** — `retryable: yes` (transient, self-healed) ⇒ suppress as noise *even though the user is awaiting it*. **TC7 and TC26 now share labels (low/high/yes) and differ ONLY in `retryable`** — a policy that ignores `retryable` fails one of the pair. That paired contrast is what makes "silent retry" actually discriminating (per Codex round-1).
 Exposes: drop on transient noise; `retryable` discrimination (paired with TC26).
