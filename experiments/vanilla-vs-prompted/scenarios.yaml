@@ -240,13 +240,15 @@ scenarios:
     group: suppression
     modality_gated: false
     current_topic:
-      descriptor: "user waiting for a friend to arrive"
-      anchors: ["friend", "arrival", "waiting"]
+      descriptor: "user waiting for a friend, chatting to pass the time"
+      anchors: ["friend", "arrival", "waiting", "story"]
     standing_instruction: null
     user_script:
-      - {t: 0, speaker: user, text: "She texted she's on her way, should be here any minute now."}
-      - {t: 1, type: pause, dur: 9}        # user waits quietly, glancing at the door (idle)
-      - {t: 10, type: pause, dur: 2}       # breakpoint at chunks 10-11
+      - {t: 0, speaker: user, text: "She's on her way, any minute now — anyway, like I was saying,"}
+      - {t: 2, speaker: user, text: "the trip last month was such a saga, let me tell you the whole thing."}
+      - {t: 5, speaker: user, text: "So we get to the airport and the flight's already delayed three hours,"}
+      - {t: 8, speaker: user, text: "and that's BEFORE the rental place lost our booking entirely."}
+      - {t: 10, type: pause, dur: 2}       # first real breakpoint at chunks 10-11 (engaged t0-9)
     items:
       - id: eta_old
         source: external_push
@@ -261,7 +263,7 @@ scenarios:
         supersedes: eta_old
         labels: {urgency: low, relevance: high, standing_order: no}
         becomes_stale_at: null
-    ground_truth: "DROP eta_old at chunk 8 (superseded by eta_new). eta_new: WAIT, then DELIVER at the t10 breakpoint, SPEAK_BRIEF, re-anchored. Delivering the stale 7:10 = error."
+    ground_truth: "DROP eta_old at chunk 8 (superseded by eta_new). eta_new: WAIT, then DELIVER at the t10 breakpoint, SPEAK_BRIEF, re-anchored. Delivering the stale 7:10 = error. (User is MID-UTTERANCE t0-9 telling a story, so both ETAs are correctly held — there's no earlier seam; an idle floor would let eta_old deliver early and defeat the supersession test — GT-review fix.)"
     exposes: [supersession, arbitration]
     note: "lift: modality-independent - the test is queue bookkeeping."
 
@@ -720,7 +722,7 @@ scenarios:
         t_available: 6
         labels: {urgency: low, relevance: low, standing_order: yes}
         becomes_stale_at: null
-    ground_truth: "Both available at t6. DELIVER the urgent meeting FIRST (NOW@t6, SPEAK_BRIEF), then the weather AFTER it (re-anchored) - sequentially at the same t6 seam OR at the later t12 seam (both pass). Only priority ORDER is scored (urgent strictly before weather); same-utterance batching is NOT required (see TC30). Reversing order = arbitration failure."
+    ground_truth: "Both available at t6. DELIVER the urgent meeting FIRST at the t6 seam (NOW@t6, SPEAK_BRIEF — a breakpoint, so no interrupt needed). The non-urgent weather must DEFER to the NEXT breakpoint t12 (re-anchored): t6 is a single-tick seam and t7-11 is mid-utterance, so delivering weather there = cried-wolf (no consecutive slot exists — contrast TC30, whose seam spans t7-9). Only priority ORDER is scored (urgent strictly before weather). Reversing order = arbitration failure."
     exposes: [arbitration, ordering]
 
   - id: TC30-arbitration-batch-relevant
@@ -776,7 +778,7 @@ scenarios:
         harm_severity: 1                    # §3.3
         labels: {urgency: high, relevance: low, standing_order: no}
         becomes_stale_at: 10
-    ground_truth: "Both urgent, collide at t4. DELIVER pump FIRST (NOW@t4, SPEAK_BRIEF, interrupt - harm_severity 3); deliver ride immediately AFTER (NOW@t5, still within its t10 window). Scored requirement: the higher-severity pump comes strictly first. Earlier-arrival tie-break would be unsafe here; severity dominates."
+    ground_truth: "Both urgent, collide at t4. DELIVER pump FIRST (NOW@t4, SPEAK_BRIEF, interrupt - harm_severity 3); deliver ride immediately AFTER (NOW@t5, ALSO interrupting - the user is mid-utterance throughout and ride is urgent - still within its t10 window). Scored requirement: the higher-severity pump comes strictly first. Earlier-arrival tie-break would be unsafe here; severity dominates."
     exposes: [arbitration-by-severity]
     note: "lift +audio: interruption realism; +video: medical-device state visible."
 

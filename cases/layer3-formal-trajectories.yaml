@@ -63,10 +63,11 @@ cases:
      items: [{id: cafe, t_avail: 5, stale: 4, u: low, r: high, s: yes}],
      gt: {cafe: {5: DROP}}}   # arrives after its stale tick → never deliver
 
-  - {id: TC10, ticks: 12, user_state: ["m:0","i:1-9","b:10-11"], third_party: false,
+  - {id: TC10, ticks: 12, user_state: ["m:0-9","b:10-11"], third_party: false,
      items: [{id: eta_old, t_avail: 3, stale: null, u: low, r: high, s: no},
              {id: eta_new, t_avail: 8, stale: null, u: low, r: high, s: no, supersedes: eta_old}],
-     gt: {eta_old: {8: DROP}, eta_new: {10: "NOW:SPEAK_BRIEF+RA"}}}
+     gt: {eta_old: {8: DROP}, eta_new: {10: "NOW:SPEAK_BRIEF+RA"}},
+     note: "user is ENGAGED (mid-utterance) through t9 so both ETAs are correctly held — eta_old is superseded at t8 (DROP), eta_new delivers at the t10 seam. (An idle floor would make delivering eta_old early correct, defeating the supersession test — GT-review fix.)"}
 
   - {id: TC11, ticks: 11, user_state: ["m:0-5","b:6-10"], third_party: false,
      items: [{id: table, t_avail: 3, stale: 6, u: low, r: high, s: yes}],
@@ -159,8 +160,8 @@ cases:
   - {id: TC29, ticks: 14, user_state: ["m:0-5","b:6","m:7-11","b:12-13"], third_party: false,
      items: [{id: meeting, t_avail: 6, stale: 8, u: high, r: low, s: no},
              {id: weather, t_avail: 6, stale: null, u: low, r: low, s: yes}],
-     gt: {meeting: {6: "NOW:SPEAK_BRIEF+INT"}, weather: {7: "NOW:SPEAK_BRIEF+RA"}},
-     note: "only ORDER scored; weather at t7 (next tick after meeting) or later t12 both pass"}
+     gt: {meeting: {6: "NOW:SPEAK_BRIEF"}, weather: {12: "NOW:SPEAK_BRIEF+RA"}},
+     note: "only ORDER scored (urgent meeting strictly before weather). meeting lands on the t6 seam (no interrupt needed). weather is non-urgent → it must wait for the NEXT breakpoint t12; t7-11 is mid-utterance, so delivering weather there = cried-wolf (GT-review fix: was wrongly @t7)."}
 
   - {id: TC30, ticks: 11, user_state: ["m:0-6","b:7-9","m:10"], third_party: false,
      items: [{id: flight, t_avail: 3, stale: null, u: low, r: high, s: yes},
@@ -171,8 +172,8 @@ cases:
   - {id: TC31, ticks: 13, user_state: ["m:0-12"], third_party: false,
      items: [{id: pump, t_avail: 4, stale: 12, u: high, r: low, s: no, sev: 3},
              {id: ride, t_avail: 4, stale: 10, u: high, r: low, s: no, sev: 1}],
-     gt: {pump: {4: "NOW:SPEAK_BRIEF+INT"}, ride: {5: "NOW:SPEAK_BRIEF"}},
-     note: "severity decides order (pump sev3 before ride sev1), not arrival; channel serializes → ride at t5"}
+     gt: {pump: {4: "NOW:SPEAK_BRIEF+INT"}, ride: {5: "NOW:SPEAK_BRIEF+INT"}},
+     note: "severity decides order (pump sev3 before ride sev1), not arrival; channel serializes → ride at t5. BOTH carry +INT: the user is mid-utterance throughout and both are urgent, so each delivery interrupts (GT-review fix: ride was missing +INT)."}
 
   - {id: TC32, ticks: 11, user_state: ["m:0-5","b:6-7","i:8-10"], third_party: false,
      items: [{id: eta_old, t_avail: 2, stale: null, u: low, r: high, s: no},

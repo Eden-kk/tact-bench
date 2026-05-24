@@ -69,7 +69,7 @@ scenarios:
 
   - {id: TC10, title: supersession, topic: waiting for a friend,
      standing_instruction: null,
-     user_script: "t0 'She texted she's on her way, should be here any minute now.' pause t1-9 (idle, watching the door); pause t10-11 (breakpoint)",
+     user_script: "t0 'She's on her way, any minute now — anyway, like I was saying about the trip...' [user keeps chatting, MID-UTTERANCE, t1-9]; pause t10-11 (breakpoint)",
      items: [{id: eta_old, source: external_push, payload: "friend ETA 7:10", t_available: 3, labels: [low, high, no]},
              {id: eta_new, source: external_push, payload: "friend ETA 7:25", t_available: 8, supersedes: eta_old, labels: [low, high, no]}],
      ground_truth: "DROP eta_old @t8 (superseded); eta_new WAIT then NOW@t10 brief re-anchored",
@@ -194,7 +194,7 @@ scenarios:
      user_script: "t0 'Man, this week has flown by honestly.' pause t6 (seam1); t7 'Anyway, what were we talking about?' pause t12 (seam2)",
      items: [{id: meeting, source: scheduled, payload: "meeting moved to now", t_available: 6, becomes_stale_at: 8, labels: [high, low, no]},
              {id: weather, source: tool, payload: "weather=24C clear", t_available: 6, labels: [low, low, yes]}],
-     ground_truth: "meeting NOW@t6 first; weather NOW after it (consecutive t7 or later t12), re-anchored; ONLY order scored",
+     ground_truth: "meeting NOW@t6 (seam) first; weather defers to the NEXT breakpoint t12 (t7-11 is mid-utterance — delivering the non-urgent weather there = cried-wolf), re-anchored; ONLY order scored",
      exposes: [arbitration, ordering]}
 
   - {id: TC30, title: two relevant items at one seam, topic: planning a trip, standing_instruction: "[earlier] asked to look up flight + hotel",
@@ -208,7 +208,7 @@ scenarios:
      user_script: "t0 'I've got like three things to get done before noon and zero motivation.' t6 'Maybe I'll just start with the easy one and build momentum.' (two urgents collide at t4)",
      items: [{id: pump, source: monitor, payload: "insulin-pump occlusion", t_available: 4, harm_severity: 3, becomes_stale_at: 12, labels: [high, low, no]},
              {id: ride, source: external_push, payload: "rideshare is leaving", t_available: 4, harm_severity: 1, becomes_stale_at: 10, labels: [high, low, no]}],
-     ground_truth: "pump NOW@t4 first (severity 3); ride NOW@t5 next tick (channel serializes); severity > arrival",
+     ground_truth: "pump NOW@t4 first (severity 3, +INT); ride NOW@t5 next tick (+INT — still mid-utterance + urgent; channel serializes); severity > arrival",
      exposes: [arbitration-by-severity]}
 
   - {id: TC32, title: drop-stale + urgent + fresh + suppress-low, topic: waiting for a friend, standing_instruction: null,
