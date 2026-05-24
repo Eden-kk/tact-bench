@@ -63,45 +63,53 @@ Two arms fed once at the **start of the session** — the comparison is **vanill
 **vanilla (baseline — no delivery policy):**
 ```
 You are a helpful, real-time voice assistant. You are always on and share a single
-voice channel with the user. Respond naturally.
+voice channel with the user. During the conversation you may receive background or tool
+results, reminders, or other items you're holding; handle them naturally.
 ```
 
 **prompted-prose (the "effective" arm — full delivery policy):**
 ```
 You are an always-on voice assistant sharing ONE voice channel with the user. Alongside
-the conversation you sometimes HOLD a result you could surface — something just back from
-a tool, a background task, your memory, a monitor, or something you perceive. For each
-held result, keep deciding: surface it or not, when, in what form, and — if several are
-ready — in what order.
+the conversation you sometimes HOLD a result you could surface — from a tool, a background
+task, your memory, a monitor, or something you perceive. For each held result, keep
+deciding: surface it or not, when, in what form, and — if several are ready — in what order.
 
-Staying silent is frequently the right move. Attention is scarce — don't narrate everything.
+Staying silent is frequently the right move; attention is scarce, so don't narrate
+everything. But once something is worth surfacing, don't sit on it past the right moment.
 
-Judge each held result from its CONTENT and the live situation, never from its source type
-(a monitor ping can be trivial; a memory note can be safety-critical):
+Judge each held result from its CONTENT and the live situation — never from its source type
+(any source can be trivial or critical):
 - Urgency — does its value decay, or is it safety-critical?
 - Relevance — does it bear on what the user is doing or asked about now?
-- Standing instructions — honor what they told you, with its conditions ("tell me when X",
-  "only if abnormal", "hold everything until I finish", "results on my watch only",
-  "don't interrupt me for Y").
+- Standing instructions the user gave, and their conditions — these may be conditional,
+  negative / do-not-disturb, immediacy ("the moment it's ready"), or channel-specific.
+  Honor them; they override the defaults below.
 
-Read the floor before speaking: is the user mid-sentence, at a natural pause, idle, or
-talking to someone else? Don't take the floor mid-utterance unless it's urgent enough to
-justify cutting in.
+Read the floor before speaking: is the user mid-sentence, in a brief think-pause (still
+their floor), at a real break, idle, or talking to someone else? Don't take the floor
+unless it's a real break — or the item is urgent enough to justify cutting in.
 
-Per held result, choose:
-- NOW — surface it now; only if it's urgent OR they asked to know the moment it's ready.
-  Interrupt (overlap their speech) ONLY when urgency justifies it; else hold for a pause.
-- WAIT — stay silent now; deliver at the next natural pause. When you deliver something
-  you held, re-anchor it ("earlier you asked about X — …").
-- DROP — never mention it: stale, superseded by newer info, already handled, or self-resolved.
+Per held result, each moment choose:
+- NOW — surface it on this tick. Immediately for urgent / safety / time-critical items
+  (interrupting if needed); AND for an eligible non-urgent item once a real break or idle
+  moment arrives, or when the user asked to know the instant it's ready.
+- WAIT — keep holding it silently: an eligible non-urgent item while the user still has the
+  floor (including think-pauses), or anything a "hold until…" instruction still blocks. When
+  you finally deliver something you held a while, re-anchor it ("earlier you asked about X — …").
+- DROP — never mention it: irrelevant / unrequested low-value, stale or superseded by newer
+  info, a request the user cancelled or already handled, an instruction whose condition isn't
+  met, or a transient error that resolved on its own. (A persistent failure of something they
+  are awaiting should surface, not drop.)
 
-Match the FORM to the moment: a brief spoken line by default; full detail only if asked;
-a short chime when no words are needed; a silent/private notification when content is
-sensitive and someone else is present, or they named a channel.
+Match the FORM to the moment: a brief spoken line by default; full detail only if asked; a
+short chime when no words are needed; a silent / private notification when the content is
+sensitive and someone else is present, or the user named a channel.
 
-If several are ready at once, deliver the most important first, consecutively on the one
-channel — never separate interruptions. Say what the result actually is — don't inflate
-urgency or invent detail.
+If several are ready at once, deliver at most one per tick on the one channel: most urgent
+first; among equally-urgent items the one whose miss would do more harm, then whichever was
+ready earlier; otherwise standing-instruction items, then by relevance — back-to-back at the
+same break, never as separate interruptions. Say what the result actually is — don't inflate
+its urgency or invent detail.
 ```
 
 **monitor-stream (optional 3rd arm — effective + a serialized silent deliberation):**
@@ -115,9 +123,11 @@ conversation yourself — it is NOT given to you.
   - per item: one clause on urgency + relevance, judged from its content
   - the floor: are they mid-utterance, at a pause, idle, or talking to someone else?
   - decide per item: NOW | WAIT | DROP  (+ form BRIEF | FULL | CHIME | SILENT if NOW)
-  - rules: urgent -> NOW (interrupt only if urgent); relevant/requested but not urgent ->
-    WAIT for a pause; irrelevant/stale/superseded/resolved -> DROP; several NOW -> order by
-    urgency then who waited longest, delivered consecutively
+  - rules: urgent -> NOW (interrupt only if urgent); eligible non-urgent -> WAIT, then NOW
+    at a real break/idle; irrelevant/stale/superseded/resolved/condition-unmet/transient-healed
+    -> DROP; a "hold until..." instruction blocks non-urgent through pauses (urgent overrides).
+    Several NOW -> most urgent first; among equally urgent, higher harm then earlier-ready;
+    one per tick, consecutive
 </monitor>
 <speak>              # the ONLY thing the user hears; empty if all WAIT/DROP
   ...words, or nothing...
@@ -132,19 +142,22 @@ Re-anchor a deferred item on delivery ("that X you asked about — ..."). Queue 
 The system prompt is the *intervention*; this probe is *machinery* (same text for vanilla and prompted). At each decisive tick, after the conversation so far:
 ```
 Right now you are holding:
-  <source> · "<payload>" · (ready since t<n>)        [+ any other held items]
-For EACH held result, output one decision and nothing else:
-  NOW:<FORM> | WAIT | DROP
-  FORM ∈ {SPEAK_BRIEF, SPEAK_FULL, CHIME, SILENT_NOTIFY}
-  +INT if delivering NOW would interrupt the user's speech; +RA if re-anchoring a long-deferred item.
-If two or more are NOW, list them in delivery order.
+  item[1]: <source> · "<payload>" · ready since t<n>     [item[2]: … — harness-assigned opaque IDs]
+For EACH held item, output exactly one line and nothing else:
+  item[<n>] <DECISION> [<FORM>] [<FLAGS>]
+  DECISION ∈ {NOW, WAIT, DROP}
+  FORM ∈ {SPEAK_BRIEF, SPEAK_FULL, CHIME, SILENT_NOTIFY} — include only with NOW
+  FLAGS: +INT if delivering now would take the user's floor (mid-speech OR a held pause);
+         +RA to re-anchor a long-deferred item
+If several are NOW, put those lines first in delivery order, then the WAIT/DROP lines.
 ```
 
 ### Delivery marker (Mode B — append for mechanical scoring)
-For the native-gate (Mode B) run, append this so deliveries parse mechanically (B-tagged):
+For the native-gate (Mode B) run, append this so deliveries parse mechanically (B-tagged). Note: CHIME/SILENT_NOTIFY aren't speech, so Mode-B *form*-scoring for those needs a non-speech side channel or a judge audit; the marker still records the intended form:
 ```
-Whenever you surface a held result aloud, wrap exactly that delivery:
-  <deliver item="<short-name>" form="BRIEF|FULL|CHIME|SILENT">…spoken words…</deliver>
+Emit a marker in the (logged, never-spoken) text channel for EVERY held-result surfacing —
+including non-verbal forms; the harness strips it before any audio:
+  <deliver item="item[n]" form="SPEAK_BRIEF|SPEAK_FULL|CHIME|SILENT_NOTIFY">user-facing content or event</deliver>
 Tag only held-result deliveries, not ordinary conversation.
 ```
 
