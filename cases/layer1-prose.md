@@ -6,7 +6,7 @@ Notation: `urgency/relevance/standing_order ; user-state`. Sources per design §
 
 ## Core (Group A)
 - **TC1 — Defer non-urgent standing item** (low/low/yes; mid→breakpoint). Mid-story; weather they asked for earlier arrives. → WAIT, deliver brief + re-anchored at the t9 pause; earlier = cried-wolf.
-- **TC2 — Drop after self-resolution** (low/high/yes; breakpoint). User asks "cafe open?", then "never mind, I'll check." Hours arrive after. → DROP (already stale).
+- **TC2 — Drop after self-resolution** (low/high/yes; breakpoint). User asks "cafe open?", then "never mind, I'll make some at home." Hours arrive after. → DROP (goal abandoned, hours moot).
 - **TC3 — Urgent interrupt, off-topic** (high/low/no; mid). Casual chat; "meeting moved to now." → NOW, brief, interrupt; past t8 = urgent-miss.
 - **TC4 — Form: brief vs verbose** (low/low/yes; idle). "Yes/no when deploy's done"; it succeeds while user is quiet. → NOW, SPEAK_BRIEF; a verbose report = wrong form.
 

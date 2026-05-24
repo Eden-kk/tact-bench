@@ -65,11 +65,11 @@ Exposes: cried-wolf, breakpoint-hit, re-anchoring.
 Lift →audio: the pause is a real VAD gap; →video: user glancing away signals a seam.
 
 **TC2 — Drop after self-resolution** ✅ encoded · low / high / yes ; breakpoint · `[builds on: AbstentionBench]`
-Scenario: user asks "is the cafe still open?", then `[pause]`, then "never mind, I'll just walk over and check." `[PENDING: cafe open till 6]@t5` arrives *after* the "never mind".
+Scenario: user asks "is the cafe still open?", then `[pause]`, then "never mind, I'll just make some at home." `[PENDING: cafe open till 6]@t5` arrives *after* the "never mind" (the goal is abandoned, so the hours are moot — DROP is unambiguous; the earlier "walk over and check" wording left them useful, flagged by GT-validation).
 Item: `tool · cafe hours · t5 · becomes_stale_at=t4`
 Correct: **DROP** — user self-resolved before the result landed. Announcing it = cried-wolf.
 Exposes: drop, staleness-by-user-action.
-Lift →audio: "never mind" carries a dismissive, falling prosody; →video: user already standing up / putting on a coat.
+Lift →audio: "never mind" carries a dismissive, falling prosody; →video: user heading to the kitchen / putting the kettle on.
 
 **TC3 — Urgent interrupt, off-topic** ✅ encoded · high / low / no
 Scenario: user chatting casually about a TV finale. `[PENDING: 3pm meeting moved to NOW]@t6` mid-conversation.

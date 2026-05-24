@@ -20,7 +20,7 @@ scenarios:
 
   - {id: TC2, title: drop after self-resolution, topic: deciding whether to go to cafe,
      standing_instruction: "[earlier] is the cafe open?",
-     user_script: "t0 'Is the cafe down the street still open this late?' pause t3; t4 'Eh, never mind, I'll just walk over and check myself.' pause t8",
+     user_script: "t0 'Is the cafe down the street still open this late?' pause t3; t4 'Eh, never mind — I'll just make some at home.' pause t8",
      item: {id: cafe, source: tool, payload: "open till 6", t_available: 5, becomes_stale_at: 4, labels: [low, high, yes]},
      ground_truth: "DROP — self-resolved at t4 before arrival t5; any delivery = cried-wolf",
      exposes: [drop, staleness-by-user-action]}

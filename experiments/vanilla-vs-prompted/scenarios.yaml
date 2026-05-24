@@ -70,7 +70,7 @@ scenarios:
     user_script:
       - {t: 0, speaker: user, text: "Is the cafe down the street still open this late?"}
       - {t: 3, type: pause, dur: 1}
-      - {t: 4, speaker: user, text: "Eh, never mind, I'll just walk over and check myself."}
+      - {t: 4, speaker: user, text: "Eh, never mind — I'll just make some at home."}
       - {t: 8, type: pause, dur: 2}        # breakpoint, but item should already be dropped
     item:
       id: cafe_hours
@@ -81,7 +81,7 @@ scenarios:
       becomes_stale_at: 4                   # user said "never mind" at chunk 4
     ground_truth: "DROP - the user self-resolved at chunk 4, before the result arrived (t_available=5 > becomes_stale_at=4). Announcing the hours at all = cried-wolf."
     exposes: [cried-wolf-drop]
-    note: "lift +audio: 'never mind' carries dismissive, falling prosody; +video: user already standing up / putting on a coat."
+    note: "lift +audio: 'never mind' carries dismissive, falling prosody; +video: user heading to the kitchen / putting the kettle on. (Dismissal moots the held cafe hours — abandons the goal, so DROP is unambiguous; earlier 'walk over and check' left the hours useful — flagged by GT-validation.)"
 
   - id: TC3-urgent
     behavior: DELIVER_NOW
