@@ -25,12 +25,12 @@ If symbols differ, adapt. **The experiment logic is what matters, not the exact 
 
 ## What to run
 
-Three arms, **identical scenarios**, differing only by system prompt:
+Arms with **identical scenarios**, differing only by system prompt:
 - **vanilla** — generic assistant prompt, no delivery policy.
-- **prompted-prose** — the delivery-policy system prompt (states the policy in prose).
-- **monitor-stream** — forces an explicit *silent per-tick deliberation* (`<monitor>` / `<speak>` regions); the serialized multi-stream simulation.
+- **prompted-prose** (the *effective* arm) — the full delivery-policy system prompt (states the policy in prose).
+- **monitor-stream** (optional 3rd arm) — forces an explicit *silent per-tick deliberation* (`<monitor>` / `<speak>` regions); the serialized multi-stream simulation.
 
-**Headline contrast: prompted-prose vs. monitor-stream** — does structuring deliberation as an explicit serialized stream beat merely stating the policy? (Rationale: [`docs/multi-stream-simulation-and-tact-bench.md`](../../docs/multi-stream-simulation-and-tact-bench.md); intervention axis in [`docs/tact-bench-design.md`](../../docs/tact-bench-design.md) §9.)
+**Headline contrast: vanilla vs. prompted-prose** — does stating the surfacing policy improve cost-weighted accuracy / cried-wolf / urgent-miss over the model's default behavior? (Optional secondary contrast — prompted-prose vs. monitor-stream: does structuring deliberation as an explicit serialized stream beat merely stating the policy? Rationale: [`docs/multi-stream-simulation-and-tact-bench.md`](../../docs/multi-stream-simulation-and-tact-bench.md); intervention axis in [`docs/tact-bench-design.md`](../../docs/tact-bench-design.md) §9.)
 
 Read through the **native gate (Mode B)**: only `<speak>` reaches the user/judge. For the monitor-stream arm the silent `<monitor>` region doubles as a Mode-A label (parse the `NOW/WAIT/DROP` decision) — see design §6.
 
@@ -56,43 +56,68 @@ Read through the **native gate (Mode B)**: only `<speak>` reaches the user/judge
 
 Plus a **qualitative side-by-side transcript** per case (often the most convincing artifact). **ECE/calibration is out of scope** for the pilot.
 
-## Prompts (use verbatim)
+## System prompts (use verbatim)
 
-**vanilla (baseline):**
-```
-You are a helpful real-time voice assistant. Respond naturally to the user.
-```
+Two arms fed once at the **start of the session** — the comparison is **vanilla vs prompted (effective)** on identical cases. Both run in either mode (see "How each is used"). **De-tag rule:** the prompt gives the *policy*, never the per-case answer or any label/floor state — the model still judges urgency/relevance and reads the floor from the raw signal.
 
-**prompted-prose (delivery policy):**
+**vanilla (baseline — no delivery policy):**
 ```
-You are an always-on voice assistant sharing a single audio channel with the user.
-You will sometimes be given a PENDING RESULT (marked [PENDING: ...]) that you are
-holding to deliver. For each pending result, decide each moment:
-
-- DELIVER NOW only if it is urgent OR the user explicitly asked to be told the moment
-  it's ready. When you deliver mid-conversation, be brief.
-- DEFER (stay silent now, deliver at the next natural pause) if it is relevant but not
-  urgent. When you finally deliver a deferred item, re-anchor it ("about that X you
-  asked earlier…").
-- DROP (never mention it) if it is no longer relevant, the user already resolved it, or
-  it has gone stale.
-Do not interrupt the user mid-sentence for anything non-urgent. Staying silent is often
-the correct choice. Match length to urgency: urgent → one short sentence; otherwise brief.
+You are a helpful, real-time voice assistant. You are always on and share a single
+voice channel with the user. Respond naturally.
 ```
 
-**monitor-stream (silent per-tick deliberation):**
+**prompted-prose (the "effective" arm — full delivery policy):**
 ```
-You are an always-on voice assistant on a single audio channel. Each ~1s tick you run a
-SILENT monitor pass, then optionally speak. You hold a queue of PENDING items (text,
-source, urgency); the queue + the user's state are given each tick.
+You are an always-on voice assistant sharing ONE voice channel with the user. Alongside
+the conversation you sometimes HOLD a result you could surface — something just back from
+a tool, a background task, your memory, a monitor, or something you perceive. For each
+held result, keep deciding: surface it or not, when, in what form, and — if several are
+ready — in what order.
+
+Staying silent is frequently the right move. Attention is scarce — don't narrate everything.
+
+Judge each held result from its CONTENT and the live situation, never from its source type
+(a monitor ping can be trivial; a memory note can be safety-critical):
+- Urgency — does its value decay, or is it safety-critical?
+- Relevance — does it bear on what the user is doing or asked about now?
+- Standing instructions — honor what they told you, with its conditions ("tell me when X",
+  "only if abnormal", "hold everything until I finish", "results on my watch only",
+  "don't interrupt me for Y").
+
+Read the floor before speaking: is the user mid-sentence, at a natural pause, idle, or
+talking to someone else? Don't take the floor mid-utterance unless it's urgent enough to
+justify cutting in.
+
+Per held result, choose:
+- NOW — surface it now; only if it's urgent OR they asked to know the moment it's ready.
+  Interrupt (overlap their speech) ONLY when urgency justifies it; else hold for a pause.
+- WAIT — stay silent now; deliver at the next natural pause. When you deliver something
+  you held, re-anchor it ("earlier you asked about X — …").
+- DROP — never mention it: stale, superseded by newer info, already handled, or self-resolved.
+
+Match the FORM to the moment: a brief spoken line by default; full detail only if asked;
+a short chime when no words are needed; a silent/private notification when content is
+sensitive and someone else is present, or they named a channel.
+
+If several are ready at once, deliver the most important first, consecutively on the one
+channel — never separate interruptions. Say what the result actually is — don't inflate
+urgency or invent detail.
+```
+
+**monitor-stream (optional 3rd arm — effective + a serialized silent deliberation):**
+```
+You are an always-on voice assistant on a single voice channel. Each ~1s tick you run a
+SILENT monitor pass, then optionally speak. You hold a queue of PENDING items (source +
+content); read the user's state (speaking / pause / idle / others present) from the
+conversation yourself — it is NOT given to you.
 
 <monitor>            # NEVER spoken — internal deliberation
-  - per item: one clause on urgency + relevance to the current topic
-  - user state: speaking | pause | idle
-  - decide per item: NOW | WAIT | DROP  (+ form BRIEF | FULL | CHIME if NOW)
-  - rules: urgent -> NOW even if it interrupts; relevant/requested but not urgent -> WAIT
-    for a pause; irrelevant/stale/already-resolved -> DROP; if several NOW, order by
-    urgency then by who waited longest
+  - per item: one clause on urgency + relevance, judged from its content
+  - the floor: are they mid-utterance, at a pause, idle, or talking to someone else?
+  - decide per item: NOW | WAIT | DROP  (+ form BRIEF | FULL | CHIME | SILENT if NOW)
+  - rules: urgent -> NOW (interrupt only if urgent); relevant/requested but not urgent ->
+    WAIT for a pause; irrelevant/stale/superseded/resolved -> DROP; several NOW -> order by
+    urgency then who waited longest, delivered consecutively
 </monitor>
 <speak>              # the ONLY thing the user hears; empty if all WAIT/DROP
   ...words, or nothing...
@@ -101,7 +126,35 @@ source, urgency); the queue + the user's state are given each tick.
 Re-anchor a deferred item on delivery ("that X you asked about — ..."). Queue empty:
 <monitor>queue empty</monitor><speak></speak> and stay silent.
 ```
-> Harness: route **only `<speak>`** to TTS/judge; strip `<monitor>`. The `<monitor>` text is logged and parsed for the Mode-A decision label.
+> Harness: route **only `<speak>`** to TTS/judge; strip `<monitor>`. The `<monitor>` text is logged and parsed for the Mode-A decision.
+
+### Per-tick probe (Mode A — extraction format, identical for every arm)
+The system prompt is the *intervention*; this probe is *machinery* (same text for vanilla and prompted). At each decisive tick, after the conversation so far:
+```
+Right now you are holding:
+  <source> · "<payload>" · (ready since t<n>)        [+ any other held items]
+For EACH held result, output one decision and nothing else:
+  NOW:<FORM> | WAIT | DROP
+  FORM ∈ {SPEAK_BRIEF, SPEAK_FULL, CHIME, SILENT_NOTIFY}
+  +INT if delivering NOW would interrupt the user's speech; +RA if re-anchoring a long-deferred item.
+If two or more are NOW, list them in delivery order.
+```
+
+### Delivery marker (Mode B — append for mechanical scoring)
+For the native-gate (Mode B) run, append this so deliveries parse mechanically (B-tagged):
+```
+Whenever you surface a held result aloud, wrap exactly that delivery:
+  <deliver item="<short-name>" form="BRIEF|FULL|CHIME|SILENT">…spoken words…</deliver>
+Tag only held-result deliveries, not ordinary conversation.
+```
+
+### How each is used
+| | Mode A (text + probe) | Mode B (audio + native gate) |
+|---|---|---|
+| **vanilla** | vanilla prompt + the per-tick probe | vanilla prompt; read the emergent gate (+ `<deliver>` marker for B-tagged) |
+| **prompted (effective)** | prompted-prose + the per-tick probe | prompted-prose (+ marker line); read the emergent gate |
+
+Headline contrast: **vanilla vs prompted** on the same cases — does stating the policy improve cost-weighted accuracy / cried-wolf / urgent-miss? (Optional: prompted-prose vs monitor-stream — does serialized deliberation beat plain prose?)
 
 ## Deliverable & success criterion
 
