@@ -1,6 +1,6 @@
 # TACT-Bench cases — three layers
 
-The same 28 cases (TC1–TC28) at increasing formality. Pick the layer for your purpose:
+The 32 cases (TC1–TC28 core + TC29–TC32 contrast pairs) at increasing formality. Pick the layer for your purpose:
 
 | File | Layer | For | Ground truth |
 |---|---|---|---|

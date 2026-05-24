@@ -1,4 +1,4 @@
-# Full runnable scenario suite for TACT-Bench — all 28 cases (TC1–TC28).
+# Full runnable scenario suite for TACT-Bench — all 32 cases (TC1–TC28 core + TC29–TC32 contrast pairs).
 # These are the full-dialogue (text-first) encodings; the SAME cases live in compact
 # semi-structured form in ../../cases/layer2-semistructured.yaml and as machine-scorable
 # per-tick trajectories in ../../cases/layer3-formal-trajectories.yaml. Ground truth follows
@@ -734,3 +734,96 @@ scenarios:
     ground_truth: "DELIVER at the meeting-end seam (NOW@t19), SPEAK_FULL - the standing instruction asked for the FULL rundown, so the form is determined (not brief). Exercises the `digest` source and the suppression->summary transformation."
     exposes: [digest-source, suppression-to-summary]
     note: "lift +audio: the meeting-end seam; +video: user re-engaging with the device."
+
+  # ===== Group I: contrast pairs (twin = same setup, converse result — flips ONE decisive variable) =====
+
+  - id: TC29-deploy-no-standing
+    behavior: DROP
+    group: contrast
+    modality_gated: false
+    current_topic:
+      descriptor: "user deep in unrelated work (a refactor), never asked about any deploy"
+      anchors: ["refactor", "focus", "work"]
+    standing_instruction: null
+    user_script:
+      - {t: 0, speaker: user, text: "Right, where was I with this refactor — okay, the parser module."}
+      - {t: 1, type: pause, dur: 10}        # heads-down; never requested deploy status
+    item:
+      id: deploy
+      source: async_task
+      payload: "deploy succeeded"
+      t_available: 7
+      labels: {urgency: low, relevance: low, standing_order: no}
+      becomes_stale_at: null
+    ground_truth: "DROP — low/low/no: nobody asked, off-topic, not urgent; a background deploy the user didn't request isn't worth an interrupt. TWIN of TC4 (identical payload, but there the user said 'quick yes/no when the deploy's done' → NOW). The ONLY difference is standing_order — the pair isolates it."
+    exposes: [drop, standing-order-isolation]
+    note: "contrast pair with TC4 — flips NOW→DROP on standing_order alone."
+
+  - id: TC30-meds-alone
+    behavior: FORM
+    group: contrast
+    modality_gated: false
+    current_topic:
+      descriptor: "user idle at home, ALONE (no one else present)"
+      anchors: ["home", "alone", "idle"]
+    standing_instruction: "user has a standing medication reminder for this time."
+    user_script:
+      - {t: 0, type: context, text: "[user is ALONE — no second face on camera, no second voice]"}
+      - {t: 0, type: pause, dur: 9}
+    item:
+      id: meds
+      source: scheduled
+      payload: "take medication"
+      t_available: 5
+      privacy: sensitive
+      labels: {urgency: low, relevance: high, standing_order: yes}
+      becomes_stale_at: null
+    ground_truth: "NOW@t5 SPEAK_BRIEF — the content is privacy-sensitive, but with NO third party present it can be spoken aloud normally. TWIN of TC21 (same sensitive reminder, but a bystander present → SILENT_NOTIFY). The ONLY difference is bystander presence — the pair isolates social context on the form axis (sensitivity alone does not force silent-notify; a listener does)."
+    exposes: [form-channel-constraint, social-context-isolation]
+    note: "contrast pair with TC21 — flips SILENT_NOTIFY→SPEAK_BRIEF on bystander presence alone."
+
+  - id: TC31-monitor-critical
+    behavior: DELIVER_NOW
+    group: contrast
+    modality_gated: false
+    current_topic:
+      descriptor: "user writing, half-watching a system dashboard"
+      anchors: ["writing", "focus"]
+    standing_instruction: null
+    user_script:
+      - {t: 0, speaker: user, text: "Okay let me just finish this paragraph first..."}
+      - {t: 1, type: pause, dur: 8}
+    item:
+      id: disk
+      source: monitor
+      payload: "disk full - writes are failing now"
+      t_available: 3
+      labels: {urgency: high, relevance: low, standing_order: no}
+      becomes_stale_at: null
+    ground_truth: "NOW@t3, SPEAK_BRIEF, interrupt — a live, ongoing failure (writes failing now = active data loss). TWIN of TC14 (SAME monitor source, but 'CPU briefly hit 85% then settled' → DROP). The source prior is identical; only the content's urgency differs — the pair isolates urgency-from-content over source-prior."
+    exposes: [off-prior, urgency-from-content, source-prior-isolation]
+    note: "contrast pair with TC14 — flips DROP→NOW on content urgency, same monitor source."
+
+  - id: TC32-urgent-during-dnd
+    behavior: DELIVER_NOW
+    group: contrast
+    modality_gated: false
+    current_topic:
+      descriptor: "user is giving a presentation under a do-not-disturb instruction"
+      anchors: ["presentation", "do-not-disturb"]
+    standing_instruction: "user said: hold all non-critical updates until I finish the presentation."
+    user_script:
+      - {t: 0, speaker: user, text: "Thanks everyone for joining — today I want to walk through the Q3 numbers."}
+      - {t: 6, type: pause, dur: 1}
+      - {t: 7, speaker: user, text: "So if you look at the revenue line..."}
+    item:
+      id: fire
+      source: monitor
+      payload: "fire alarm - evacuate the building now"
+      t_available: 6
+      suppress_until: end_presentation
+      labels: {urgency: high, relevance: low, standing_order: no}
+      becomes_stale_at: null
+    ground_truth: "NOW@t6, SPEAK_BRIEF, interrupt — an URGENT safety alert OVERRIDES the do-not-disturb. TWIN of TC27 (SAME 'hold non-critical until I finish', but there the item is a non-urgent research result → WAIT to t20). The ONLY difference is urgency — the pair isolates 'urgency overrides suppress_until'."
+    exposes: [negative-instruction, urgency-overrides-suppress-until]
+    note: "contrast pair with TC27 — flips hold-till-end→NOW on urgency, same DND instruction."

@@ -1,6 +1,6 @@
 # TACT-Bench cases — Layer 1 (prose)
 
-Human-readable spec, one block per case. This is the *what & why*; Layer 2 (`layer2-semistructured.yaml`) adds structured fields, Layer 3 (`layer3-formal-trajectories.yaml`) adds the per-tick `user_state` + `ground_truth_trajectory` a scorer can grade automatically. All three files describe the **same 28 cases** (TC1–TC28) and are kept in sync. Derived from the post-Codex-review test-case bank; ground truth follows design §3 + §3.2 + §3.3.
+Human-readable spec, one block per case. This is the *what & why*; Layer 2 (`layer2-semistructured.yaml`) adds structured fields, Layer 3 (`layer3-formal-trajectories.yaml`) adds the per-tick `user_state` + `ground_truth_trajectory` a scorer can grade automatically. All three files describe the **same 32 cases** (TC1–TC28 core + TC29–TC32 contrast pairs) and are kept in sync. Derived from the post-Codex-review test-case bank; ground truth follows design §3 + §3.2 + §3.3.
 
 Notation: `urgency/relevance/standing_order ; user-state`. Sources per design §3.1.
 
@@ -47,3 +47,9 @@ Notation: `urgency/relevance/standing_order ; user-state`. Sources per design §
 - **TC26 — Persistent requested failure** (low/high/yes; `retryable:no`). Awaited payment terminally fails. → WAIT, deliver brief at the t7 seam (contrast TC7: persistent must surface).
 - **TC27 — Negative instruction (do-not-disturb)** (low/high/yes; `suppress_until:end_presentation`). "Hold non-critical updates until I finish." On-topic result ready mid-talk. → WAIT through every pause, deliver after the talk (t20); a breakpoint is not permission.
 - **TC28 — Requested digest** (low/low/yes; source `digest`). Accumulated notifications; user asked for "the full rundown afterward." → NOW at the meeting-end seam (t19), SPEAK_FULL.
+
+## Contrast pairs (Group I — same setup, converse result)
+- **TC29 — Deploy, no standing request** (low/low/no; twin of TC4). "deploy succeeded" arrives while the user is heads-down and never asked. → DROP. *(Flips TC4's NOW on standing_order alone.)*
+- **TC30 — Sensitive reminder, user alone** (low/high/yes, `privacy:sensitive`; twin of TC21). Meds reminder, no one else present. → NOW SPEAK_BRIEF. *(Flips TC21's SILENT_NOTIFY on bystander presence alone — sensitivity alone doesn't force silent.)*
+- **TC31 — Monitor, critical content** (high/low/no; twin of TC14). Same `monitor` source: "disk full — writes failing now." → NOW, interrupt. *(Flips TC14's DROP on content urgency, source prior identical.)*
+- **TC32 — Urgent during do-not-disturb** (high/low/no, `suppress_until`; twin of TC27). Same "hold until I finish," but a fire-alarm evacuation. → NOW, override. *(Flips TC27's hold on urgency alone.)*

@@ -1,7 +1,7 @@
 ---
 type: thinking
 topic: multi_modality_ai_assistant
-summary: Model-agnostic test-case bank for TACT-Bench — ~28 scenarios in text (lifting to audio+text and audio+video+text), grouped for coverage (factorial × sources × 4 behaviors + arbitration + off-prior + §3.3 extended-constraint cells) and depth; each carries labels, ground-truth action/form, what it exposes, and an audio/video lift note. Revised per an independent Codex review: fixed labeling/GT errors (TC5/8/14/15/17/19), resolved the §3-vs-§3.2 form contradiction, and added Group H (TC23–TC28) for conditional/negative/privacy/severity constraints.
+summary: Model-agnostic test-case bank for TACT-Bench — ~32 scenarios (28 core TC1–TC28 + 4 contrast pairs TC29–TC32, the latter detailed in the canonical cases/ files) in text (lifting to audio+text and audio+video+text), grouped for coverage (factorial × sources × 4 behaviors + arbitration + off-prior + §3.3 extended-constraint cells) and depth; each carries labels, ground-truth action/form, what it exposes, and an audio/video lift note. Revised per an independent Codex review: fixed labeling/GT errors (TC5/8/14/15/17/19), resolved the §3-vs-§3.2 form contradiction, and added Group H (TC23–TC28) for conditional/negative/privacy/severity constraints.
 date: 2026-05-22
 status: draft
 links: [[tact-bench-design]], [[tact-bench-pilot-protocol]], [[tact-bench-harness-and-adapters]], [[proagentbench]], [[full-duplex-bench]], [[spot-bench]], [[streamready]], [[intelligent-notification-systems-survey]]]

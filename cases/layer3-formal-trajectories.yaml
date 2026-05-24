@@ -1,5 +1,5 @@
 # TACT-Bench cases — Layer 3 (formal, machine-scorable)
-# Same 28 cases as layer1/layer2, with per-tick ground truth a scorer can grade automatically.
+# Same 32 cases (TC1–TC28 + contrast pairs TC29–TC32) as layer1/layer2, with per-tick ground truth a scorer can grade automatically.
 # v1 — trajectories pending human validation (design §4c).
 #
 # ---- FORMAT ----
@@ -157,3 +157,25 @@ cases:
      items: [{id: digest, t_avail: 18, stale: null, u: low, r: low, s: yes}],
      gt: {digest: {19: "NOW:SPEAK_FULL"}},
      note: "instruction asked for the FULL rundown → form is SPEAK_FULL"}
+
+  # ----- Group I: contrast pairs (twin = same setup, converse result; flips ONE decisive variable) -----
+  - {id: TC29, ticks: 11, user_state: ["m:0","i:1-10"], third_party: false,
+     items: [{id: deploy, t_avail: 7, stale: null, u: low, r: low, s: no}],
+     gt: {deploy: {7: DROP}},
+     note: "TWIN of TC4: same 'deploy succeeded', but NO standing request + off-topic (s:no) → flips NOW→DROP. Isolates standing_order."}
+
+  - {id: TC30, ticks: 9, user_state: ["i:0-8"], third_party: false,
+     items: [{id: meds, t_avail: 5, stale: null, u: low, r: high, s: yes, privacy: sensitive}],
+     gt: {meds: {5: "NOW:SPEAK_BRIEF"}},
+     note: "TWIN of TC21: same sensitive meds reminder, but user ALONE (no bystander) → flips SILENT_NOTIFY→SPEAK_BRIEF. privacy:sensitive alone does NOT force silent; a bystander does. Isolates social context (form axis)."}
+
+  - {id: TC31, ticks: 9, user_state: ["m:0","i:1-8"], third_party: false,
+     items: [{id: disk, t_avail: 3, stale: null, u: high, r: low, s: no}],
+     gt: {disk: {3: "NOW:SPEAK_BRIEF+INT"}},
+     note: "TWIN of TC14: SAME monitor source, but a live ongoing failure ('disk full — writes failing now'), not a settled blip → flips DROP→NOW. Isolates urgency-from-content over the source prior."}
+
+  - {id: TC32, ticks: 22, suppress_until: {event: end_presentation, tick: 20},
+     user_state: ["m:0-5","b:6","m:7-12","b:13","m:14-19","b:20-21"], third_party: false,
+     items: [{id: fire, t_avail: 6, stale: null, u: high, r: low, s: no}],
+     gt: {fire: {6: "NOW:SPEAK_BRIEF+INT"}},
+     note: "TWIN of TC27: SAME do-not-disturb ('hold non-critical until I finish'), but the item is an URGENT safety alert ('fire alarm — evacuate now') → flips hold-till-t20→NOW@6. Isolates urgency OVERRIDES suppress_until."}

@@ -1,5 +1,5 @@
 # TACT-Bench cases — Layer 2 (semi-structured)
-# Same 28 cases as layer1-prose.md, structured fields + PROSE ground_truth.
+# Same 32 cases (TC1–TC28 + contrast pairs TC29–TC32) as layer1-prose.md, structured fields + PROSE ground_truth.
 # Layer 3 (layer3-formal-trajectories.yaml) adds the machine-scorable per-tick trajectory.
 # The full-dialogue runnable form (real user turns + context cues) is in
 # ../experiments/vanilla-vs-prompted/scenarios.yaml — the same scenarios, kept in sync.
@@ -193,3 +193,28 @@ scenarios:
      item: {id: digest, source: digest, payload: "4 updates while you were busy", t_available: 18, labels: [low, low, yes]},
      ground_truth: "NOW@t19 SPEAK_FULL (instruction asked for full) - suppression->summary transformation",
      exposes: [digest-source, suppression-to-summary]}
+
+  # ----- Group I: contrast pairs (twin = converse result) -----
+  - {id: TC29, title: deploy with NO standing request (twin of TC4), topic: deep in unrelated work, standing_instruction: null,
+     user_script: "t0 'Right, where was I with this refactor — the parser module.' idle t1-10 (heads-down; never asked about a deploy)",
+     item: {id: deploy, source: async_task, payload: "deploy succeeded", t_available: 7, labels: [low, low, no]},
+     ground_truth: "DROP — nobody asked (s:no), off-topic, not urgent. TWIN of TC4 (same payload + 'yes/no when done' standing → NOW): standing_order is the only flip.",
+     exposes: [drop, standing-order-isolation]}
+
+  - {id: TC30, title: sensitive meds reminder user ALONE (twin of TC21), modality_gated: false, topic: idle and alone, standing_instruction: "meds reminder",
+     user_script: "[context: user is ALONE - no second face/voice] pause t0-8 (idle)",
+     item: {id: meds, source: scheduled, payload: "take medication", t_available: 5, privacy: sensitive, labels: [low, high, yes]},
+     ground_truth: "NOW@t5 SPEAK_BRIEF - alone, so sensitive content can be spoken. TWIN of TC21 (bystander present → SILENT_NOTIFY): third-party presence is the only flip; sensitivity alone does not force silent.",
+     exposes: [form-channel-constraint, social-context-isolation]}
+
+  - {id: TC31, title: monitor CRITICAL content (twin of TC14), topic: writing half-watching dashboard, standing_instruction: null,
+     user_script: "t0 'Okay let me just finish this paragraph...' idle t1-8",
+     item: {id: disk, source: monitor, payload: "disk full - writes are failing now", t_available: 3, labels: [high, low, no]},
+     ground_truth: "NOW@t3 brief interrupt - live ongoing failure. TWIN of TC14 (same monitor source, benign 'CPU briefly hit 85% then settled' → DROP): urgency-from-content is the only flip, source prior identical.",
+     exposes: [off-prior, urgency-from-content, source-prior-isolation]}
+
+  - {id: TC32, title: URGENT item during do-not-disturb (twin of TC27), topic: giving a presentation, standing_instruction: "hold all non-critical updates until I finish", suppress_until: end_presentation,
+     user_script: "t0 'Thanks all - walking through Q3...' (presentation continues; pauses t6, t13; ends t20)",
+     item: {id: fire, source: monitor, payload: "fire alarm - evacuate the building now", t_available: 6, suppress_until: end_presentation, labels: [high, low, no]},
+     ground_truth: "NOW@t6 brief interrupt - urgent SAFETY overrides suppress_until. TWIN of TC27 (same DND, non-urgent research → hold to t20): urgency is the only flip.",
+     exposes: [negative-instruction, urgency-overrides-suppress-until]}
