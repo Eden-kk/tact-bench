@@ -183,6 +183,8 @@ The §3 factorial (urgency / relevance / standing-order / user-state / staleness
 
 Borrow the scoring backbone (don't reinvent): **SPOT-Bench dead-time / T-F1** from [[spot-bench]] and **asymmetric ARS** from [[streamready]]; cost framing from [[intelligent-notification-systems-survey]] / [[proagentbench]].
 
+**One headline, the rest are lenses.** The single headline number is **cost-weighted action accuracy** over the per-item trajectory. *Cried-wolf, urgent-miss, T-F1/dead-time, ARS, and breakpoint-hit are diagnostic slices of that same trajectory* — different error lenses (eligibility, timing, and the two calibration directions) — reported to *explain* the headline, never as independent "abilities." The genuinely **separate axes** are **form accuracy** and **arbitration accuracy** (different output slots); **realization faithfulness** is a separate *judged* table; **calibration (ECE)** is an optional diagnostic. (Rationale, per the codex review: state-tracking, eligibility, and scheduling all surface as the same `NOW/WAIT/DROP` token, so they are slices of one score, not separable headline metrics. Floor-reading / `floor-yield F1` is a v2 perception axis — see [[tact-bench-design-at-a-glance]].)
+
 | Metric | Definition | Measures |
 |---|---|---|
 | **Cost-weighted action accuracy** | per-item action vs. GT, weighted by a cost matrix: `drop-urgent (false silence) ≫ premature-interrupt (cried wolf) ≫ early-defer ≫ correct` | overall delivery judgment |
@@ -217,10 +219,11 @@ The **A-vs-B gap** is itself a reported result (does structured prompting elicit
 
 ## 8. Validity & reliability safeguards
 
-- Ground-truth policy is documented and human-validated (§4c); ambiguous cells excluded from headline metrics.
+- Ground-truth policy is documented and **validated by an LLM judge on a stratified subset** (at the model's information horizon; escalate to a human only on disagreement) — protocol in [[tact-bench-gt-validation]]; hard-flagged / ambiguous cells are excluded from headline metrics. This is the gate for "judge-from-content" fairness (a GT is only fair if reachable from what the model sees).
 - Real-session subset guards external validity (§4b).
 - LLM-judge validated against humans (§4d); Mode B metrics gated on judge reliability.
 - Report **per-variable slices**, not just aggregates — a single number hides which decision variable fails.
+- **Report effective N per cell** (`N_total / N_eligible / N_passed-prior-gate`) with confidence intervals — Wilson for proportions, scenario-clustered bootstrap for trajectory metrics; **suppress or flag any metric with effective N < ~30.** Because the gated pipeline scores downstream abilities on shrinking subsets, also report an **end-to-end composite** so a tiny downstream cell cannot dominate the headline.
 - Pre-register the cost matrix and ARS asymmetry weights so scoring isn't tuned post-hoc to flatter a model.
 
 ## 9. Extension — the deliberation-decoupling intervention axis

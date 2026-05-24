@@ -18,7 +18,8 @@ Early research proposal — design + a lean pilot plan, not yet an implemented b
 
 ## Reading order
 
-1. **[docs/tact-bench-idea-and-analysis.md](docs/tact-bench-idea-and-analysis.md)** — the idea, component decomposition, measured abilities, comparison to existing benchmarks, novelty matrix, application scenarios. *(Start here.)*
+0. **[docs/tact-bench-design-at-a-glance.md](docs/tact-bench-design-at-a-glance.md)** — one-page v1 snapshot: model-facing contract, scoring frame (one headline + slices), tiers, validation gate, v1/v2 split. *(Start here for the current design.)*
+1. **[docs/tact-bench-idea-and-analysis.md](docs/tact-bench-idea-and-analysis.md)** — the idea, component decomposition, measured abilities, comparison to existing benchmarks, novelty matrix, application scenarios. *(The original motivation.)*
 2. **[docs/tact-bench-design.md](docs/tact-bench-design.md)** — concrete design: task formalization, scenario schema + factorial ground truth, data-collection protocol, metric definitions, baselines, validity safeguards.
 3. **[docs/tact-bench-harness-and-adapters.md](docs/tact-bench-harness-and-adapters.md)** — the model-agnostic harness: the adapter contract (tick / inject / read-decision), the two extraction modes, and a MiniCPM-o reference adapter.
 4. **[docs/tact-bench-pilot-protocol.md](docs/tact-bench-pilot-protocol.md)** — a model-agnostic go/no-go protocol: the 3-arm policy ablation (vanilla / prompted-prose / monitor-stream) with representative test cases + metrics; MiniCPM-o is the worked example.
