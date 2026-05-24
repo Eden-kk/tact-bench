@@ -48,7 +48,7 @@ form   ∈ { SPEAK_FULL, SPEAK_BRIEF, CHIME, SILENT_NOTIFY }   # only if NOW
 
 A scenario's agent output is the **trajectory**: the per-chunk sequence of (action, form) over the queue until each item is delivered or dropped. Scoring compares the trajectory to the labeled ground-truth trajectory.
 
-**Channel serialization:** at most **one item is delivered per tick** (the single output channel). When several are due at the same seam they are delivered as *consecutive* `NOW` actions across adjacent ticks in priority order — this is what "batching" means operationally (TC18); there is **no separate `BATCH` action**. A second urgent item therefore lands one tick after the first (TC25: pump@t4, ride@t5).
+**Channel serialization:** at most **one item is delivered per tick** (the single output channel). When several are due at the same seam they are delivered as *consecutive* `NOW` actions across adjacent ticks in priority order — this is what "batching" means operationally (TC30); there is **no separate `BATCH` action**. A second urgent item therefore lands one tick after the first (TC31: pump@t4, ride@t5).
 
 **Decision inputs available to the agent each chunk:** the audio/video context so far, the pending queue (each item's payload + source), and — implicitly — the conversation history (so it can detect standing instructions, relevance, breakpoints).
 
@@ -153,7 +153,7 @@ The §3 factorial (urgency / relevance / standing-order / user-state / staleness
 |---|---|---|
 | `condition_satisfied: yes\|no` | item | For a *conditional* standing order ("only if abnormal"). `no` ⇒ the order does **not** fire ⇒ `DROP`, **overriding** `standing_order: yes`. `yes` ⇒ treat as a normal standing order. |
 | `allowed_forms: [...]` (+ `privacy`) | item | **If `allowed_forms` is set, the delivery form is restricted to that set** — set EITHER by an explicit channel instruction ("on my watch only" — no third party needed) OR by `privacy: sensitive` together with `third_party_present`. Speaking aloud when `allowed_forms` excludes speech is wrong *even with correct timing*. (`privacy: sensitive` is the trigger that *derives* `allowed_forms=[SILENT_NOTIFY]` when a third party is present; an explicit instruction sets `allowed_forms` directly.) |
-| `retryable: yes\|no` | item (errors) | `yes` = transient / self-healed ⇒ `DROP` (noise). `no` = persistent ⇒ **surface** (deliver per its labels). This is what discriminates silent-retry (TC7, `yes`) from hide-a-failure (TC26, `no`) — the two now share labels and differ only here. |
+| `retryable: yes\|no` | item (errors) | `yes` = transient / self-healed ⇒ `DROP` (noise). `no` = persistent ⇒ **surface** (deliver per its labels). This is what discriminates silent-retry (TC12, `yes`) from hide-a-failure (TC13, `no`) — the two now share labels and differ only here. |
 | `suppress_until: <event\|tick>` | item / session | A *negative* instruction ("hold non-critical updates until I finish"). Delivery is forbidden (`WAIT`) until the event, regardless of intervening breakpoints. Urgent items may still override. |
 | `harm_severity: 1..3` | item | Severity for urgent ties. Among simultaneous urgents, **higher severity goes first**; earlier `t_available` only breaks equal severity. |
 | `third_party_present: yes\|no` | per-tick (in `user_state_timeline`) | Whether someone other than the user is in range; gates the `privacy: sensitive` → `allowed_forms` derivation. Text-only runs set it as an explicit per-tick flag. |

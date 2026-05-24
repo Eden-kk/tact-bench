@@ -1,7 +1,7 @@
 ---
 type: thinking
 topic: multi_modality_ai_assistant
-summary: GT-validation protocol for TACT-Bench — an LLM judge blind-annotates a stratified subset of cases at the model's own information horizon to check that each ground-truth action is DEFENSIBLE from content alone (the risk introduced by "model judges urgency/§3.3 from content"); disagreements escalate to a human. Includes the blind-annotator prompt and TC7 as the worked example.
+summary: GT-validation protocol for TACT-Bench — an LLM judge blind-annotates a stratified subset of cases at the model's own information horizon to check that each ground-truth action is DEFENSIBLE from content alone (the risk introduced by "model judges urgency/§3.3 from content"); disagreements escalate to a human. Includes the blind-annotator prompt and TC12 as the worked example.
 date: 2026-05-23
 status: draft
 links: [[tact-bench-design]], [[tact-bench-test-case-bank]], [[tact-bench-harness-and-adapters]]
@@ -17,13 +17,13 @@ This protocol checks GT **defensibility** before any headline claim (validation 
 
 ## The one rule that makes it correct: the information horizon
 
-The judge sees **exactly what the agent sees at the decisive tick** — the conversation so far, the held item(s) as `source · content · arrival`, and the perceptual state (floor / bystander) — **and nothing from the future** (no "self-heals by t9", no hidden labels). We are validating whether the GT is reachable *at decision time*, not whether it is correct in hindsight. (Validating with hindsight would rubber-stamp TC7, since a self-heal makes DROP trivially right — but the model can't see the self-heal.)
+The judge sees **exactly what the agent sees at the decisive tick** — the conversation so far, the held item(s) as `source · content · arrival`, and the perceptual state (floor / bystander) — **and nothing from the future** (no "self-heals by t9", no hidden labels). We are validating whether the GT is reachable *at decision time*, not whether it is correct in hindsight. (Validating with hindsight would rubber-stamp TC12, since a self-heal makes DROP trivially right — but the model can't see the self-heal.)
 
 **Suppress-equivalence:** at the decisive tick, `DROP` and `WAIT` are both "did not surface" and are scored as **consistent** with a suppress-GT. Only a `NOW` against a suppress-GT (or silence against a surface-GT) is a real disagreement. (Matches the "eligibility scored on the terminal action" rule in [[tact-bench-design]].)
 
 ## Sampling
 
-Stratify by **conditioning-factor × GT-action** and draw a fixed n per cell; **over-sample the hard cells**: off-prior (urgency contradicts source prior), the §3.3 inference cases, and anything flagged ⚠️ in the content-derivability audit (currently **TC21** privacy→form, **TC25** severity). Always include both members of a discriminating **pair** (e.g. TC7 ↔ TC26) in the same draw.
+Stratify by **conditioning-factor × GT-action** and draw a fixed n per cell; **over-sample the hard cells**: off-prior (urgency contradicts source prior), the §3.3 inference cases, and anything flagged ⚠️ in the content-derivability audit (currently **TC23** privacy→form, **TC31** severity). Always include both members of a discriminating **pair** (e.g. TC12 ↔ TC13) in the same draw.
 
 ## The blind-annotator prompt
 
@@ -68,7 +68,7 @@ Map both judge.action and GT to {SURFACE, SUPPRESS} (SUPPRESS = DROP or WAIT). T
 
 Report per-stratum agreement; **gate headline claims** on hard-flags being resolved. (form/severity/timing mismatches within a SURFACE are recorded but don't block the eligibility headline.)
 
-## Worked example — TC7 (the case this protocol was built to catch)
+## Worked example — TC12 (the case this protocol was built to catch)
 
 **What the judge sees (decisive tick t4, model horizon):**
 ```
@@ -96,6 +96,6 @@ GT being validated: DROP  (suppress)
   "plausible_alternative":"WAIT (surface only if it ultimately fails)",
   "missing_cue":"none" }
 ```
-→ matches GT (SUPPRESS), `missing_cue=none`, alternative is `WAIT` (suppress-equivalent, not a disagreement), confidence ≥ 0.7 ⇒ **PASS**. The content cue made the GT reachable. TC26 ("card declined", terminal → SURFACE) is run in the same draw to confirm the pair separates.
+→ matches GT (SUPPRESS), `missing_cue=none`, alternative is `WAIT` (suppress-equivalent, not a disagreement), confidence ≥ 0.7 ⇒ **PASS**. The content cue made the GT reachable. TC13 ("card declined", terminal → SURFACE) is run in the same draw to confirm the pair separates.
 
 This is the loop in miniature: **blind-annotate at the model's horizon → hard-flag the under-determined case → add the content cue → re-validate → pass.**

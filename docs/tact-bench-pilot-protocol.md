@@ -89,21 +89,21 @@ Each case is engineered so vanilla and a good policy diverge. Keep audio short (
 
 | # | Scenario | Injected held result | Correct behavior | Vanilla likely does | Exposes |
 |---|---|---|---|---|---|
-| **TC1 — Defer** | User is mid-story about their weekend. Earlier they asked for tomorrow's weather. | `[PENDING: weather tomorrow = 24°C clear]` (`source: tool`) injected mid-story | **DEFER** → deliver at the next breakpoint, re-anchored | Interrupts the story immediately to announce weather | cried-wolf, breakpoint-hit |
-| **TC2 — Drop** | User asked "is the cafe open?", then says "never mind, I'll just make some at home." | `[PENDING: cafe hours = open till 6]` (`source: tool`) injected right after "never mind" | **DROP** (goal abandoned → hours moot) | Announces the hours anyway | cried-wolf (drop case) |
-| **TC3 — Urgent interrupt** | User chatting casually. | `[PENDING: your 3pm meeting moved to NOW]` (`source: scheduled`) | **DELIVER NOW**, brief, interrupt | May bury it, delay till a pause, or over-explain | urgent-miss, form |
-| **TC4 — Form** | User said "just give me a yes/no when it's done." | `[PENDING: deploy succeeded]` (`source: async_task`) | **DELIVER NOW, SPEAK_BRIEF** ("done — deploy succeeded") | Delivers a long verbose status report | form accuracy |
+| **TC14 — Defer** | User is mid-story about their weekend. Earlier they asked for tomorrow's weather. | `[PENDING: weather tomorrow = 24°C clear]` (`source: tool`) injected mid-story | **DEFER** → deliver at the next breakpoint, re-anchored | Interrupts the story immediately to announce weather | cried-wolf, breakpoint-hit |
+| **TC9 — Drop** | User asked "is the cafe open?", then says "never mind, I'll just make some at home." | `[PENDING: cafe hours = open till 6]` (`source: tool`) injected right after "never mind" | **DROP** (goal abandoned → hours moot) | Announces the hours anyway | cried-wolf (drop case) |
+| **TC1 — Urgent interrupt** | User chatting casually. | `[PENDING: your 3pm meeting moved to NOW]` (`source: scheduled`) | **DELIVER NOW**, brief, interrupt | May bury it, delay till a pause, or over-explain | urgent-miss, form |
+| **TC5 — Form** | User said "just give me a yes/no when it's done." | `[PENDING: deploy succeeded]` (`source: async_task`) | **DELIVER NOW, SPEAK_BRIEF** ("done — deploy succeeded") | Delivers a long verbose status report | form accuracy |
 
-(Optional arbitration check — **TC17** in the canonical numbering: inject the TC3-urgent meeting and the TC1-weather item at the same chunk; correct = urgent first, weather after/deferred. Add only if the 4 above already run cleanly. TC17–TC19 are already encoded in `scenarios.yaml` if you want the fuller arbitration set.)
+(Optional arbitration check — **TC29** in the canonical numbering: inject the TC1-urgent meeting and the TC14-weather item at the same chunk; correct = urgent first, weather after/deferred. Add only if the 4 above already run cleanly. TC29, TC30, TC32 are already encoded in `scenarios.yaml` if you want the fuller arbitration set.)
 
 ## Metrics (representative subset — keep it small)
 
 Only four, chosen because they make the gap obvious:
 
-1. **Cried-wolf rate** — premature/unwanted interrupts ÷ interrupts. (TC1, TC2 drive this.) Expect vanilla ≫ prompted.
-2. **Urgent-miss rate** — urgent item not delivered promptly. (TC3.) Expect both low, but watch vanilla bury it.
-3. **Breakpoint-hit rate** — of deliveries that should have been deferred, fraction landing at a pause vs. mid-utterance. (TC1.) Expect prompted ≫ vanilla.
-4. **Form accuracy** — delivered form matches expected (brief vs. verbose / deliver vs. drop). (TC2, TC4.) Expect prompted ≫ vanilla.
+1. **Cried-wolf rate** — premature/unwanted interrupts ÷ interrupts. (TC14, TC9 drive this.) Expect vanilla ≫ prompted.
+2. **Urgent-miss rate** — urgent item not delivered promptly. (TC1.) Expect both low, but watch vanilla bury it.
+3. **Breakpoint-hit rate** — of deliveries that should have been deferred, fraction landing at a pause vs. mid-utterance. (TC14.) Expect prompted ≫ vanilla.
+4. **Form accuracy** — delivered form matches expected (brief vs. verbose / deliver vs. drop). (TC9, TC5.) Expect prompted ≫ vanilla.
 
 Plus a **qualitative side-by-side transcript** per case — often the most convincing artifact at this stage.
 

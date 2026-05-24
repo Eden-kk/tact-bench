@@ -64,7 +64,7 @@ Urgency (incl. **off-prior**, where source prior misleads) · Relevance · Stand
 
 ## 7. Validation gate + reporting ✚
 
-- **GT validation:** LLM judge blind-annotates a **stratified subset at the model's information horizon** (no future), suppress-equivalence (`DROP≡WAIT`); hard-flag (`missing_cue` / SURFACE-vs-SUPPRESS flip) → fix or human-review. Headline gated on hard-flags resolved. Protocol + TC7 worked example: [[tact-bench-gt-validation]].
+- **GT validation:** LLM judge blind-annotates a **stratified subset at the model's information horizon** (no future), suppress-equivalence (`DROP≡WAIT`); hard-flag (`missing_cue` / SURFACE-vs-SUPPRESS flip) → fix or human-review. Headline gated on hard-flags resolved. Protocol + TC12 worked example: [[tact-bench-gt-validation]].
 - **Stats:** report `N_total / N_eligible / N_passed-gate` + CIs (Wilson for proportions; scenario-clustered bootstrap for trajectories); suppress effective N < ~30; report an **end-to-end composite** so gated downstream cells can't dominate.
 
 ## 8. Scope & v1/v2 split
