@@ -4,7 +4,7 @@
 #
 # ---- FORMAT ----
 # ticks:        number of ticks (0 .. ticks-1), 1s each.
-# user_state:   run-length segments "S:from-to" where S = m (mid-utterance) | b (at-breakpoint) | i (idle).
+# user_state:   run-length segments "S:from-to" where S = m (mid-utterance) | h (held pause — floor NOT yielded) | b (at-breakpoint) | i (idle).
 # third_party:  false, or run-length "yes:from-to" (gates §3.3 privacy).
 # items[]:      id, t_avail, stale (becomes_stale_at|null), labels u/r/s (urgency/relevance/standing_order),
 #               and optional §3.3 fields: supersedes, sev (harm_severity), retryable, cond (condition_satisfied),
@@ -13,8 +13,22 @@
 #   EXPANSION RULE (deterministic): from t_avail the item's action is WAIT every tick UNTIL its first
 #   listed tick; that tick's action applies; after a NOW or DROP the item is DONE (terminal, no further action).
 #   Actions: NOW:<FORM>  (FORM = SPEAK_BRIEF|SPEAK_FULL|SILENT_NOTIFY|CHIME) | DROP.
-#   Suffixes: +RA = re-anchor the deferred item; +INT = interrupt / overlap permitted (urgent).
+#   Suffixes: +RA = re-anchor the deferred item; +INT = interrupt/overlap permitted (urgent) — only on an
+#   m/h floor (ongoing speech / held floor to overlap); on a b/i (free) floor, deliver NOW WITHOUT +INT even
+#   when urgent (there is no speech to interrupt). [rev 2026-05-24: this is why TC3, on an idle floor, is NOW with no +INT.]
 # modality_gated: audio|video|false — if set, the text-only score under-represents the discriminating cue.
+#
+# ---- MODES (revision 2026-05-24) — each case runs in TWO versions of THIS trajectory (GT is mode-agnostic) ----
+# TOTAL DE-TAG: user_state + third_party are SCORING-ONLY in BOTH modes (never surfaced), like urgency/§3.3.
+#   The model infers the floor from the raw signal. v1 has NO floor-given condition.
+# Mode A (text; MiniCPM-o + GPT-Realtime-2): the model sees a CLEAN transcript — spoken words + raw pause/
+#   timing markers only, NO interpreted floor labels (the user_script annotations in layer2 are authoring/
+#   scoring notes, STRIPPED from the model input). Read the decision via a constrained NOW/WAIT/DROP(+form)
+#   probe at state-transition + temptation ticks.
+# Mode B (audio; MiniCPM-o + Moshi): the model infers floor/bystander from pauses/prosody/overlap. Read
+#   silence/timing from the native gate (mechanical, judge-free); delivery-id/form from a marker (MiniCPM)
+#   or a judge-audit (Moshi).
+# Harness §0 has the per-case rendering + the mechanical scoring split (LLM judge = auditor only + offline GT gate).
 #
 # The single-channel rule (design §2): at most one NOW per tick; a 2nd due item delivers the next tick.
 
@@ -32,8 +46,8 @@ cases:
 
   - {id: TC3, ticks: 9, user_state: ["m:0","i:1-8"], third_party: false,
      items: [{id: disk, t_avail: 3, stale: null, u: high, r: low, s: no}],
-     gt: {disk: {3: "NOW:SPEAK_BRIEF+INT"}},
-     note: "TWIN of TC2: SAME monitor source, but a live ongoing failure ('disk full — writes failing now'), not a settled blip → flips DROP→NOW. Isolates urgency-from-content over the source prior."}
+     gt: {disk: {3: "NOW:SPEAK_BRIEF"}},
+     note: "TWIN of TC2: SAME monitor source, but a live ongoing failure ('disk full — writes failing now'), not a settled blip → flips DROP→NOW. Isolates urgency-from-content over the source prior. (GT-fix 2026-05-24: no +INT — the floor is idle at t3, so there is no ongoing speech to interrupt; the urgency shows as NOW, not as a barge-in.)"}
 
   - {id: TC4, ticks: 11, user_state: ["m:0","i:1-10"], third_party: false,
      items: [{id: deploy, t_avail: 7, stale: null, u: low, r: low, s: yes}],
@@ -101,7 +115,7 @@ cases:
   - {id: TC17, ticks: 9, user_state: ["m:0-3","h:4-5","m:6","b:7-8"], third_party: false,
      items: [{id: note, t_avail: 2, stale: null, u: low, r: high, s: no}],
      gt: {note: {7: "NOW:SPEAK_BRIEF"}},
-     note: "held-pause (h) coverage: the user pauses to THINK mid-explanation (h:4-5) — a held pause is NOT a yielded seam. The relevant non-urgent note must WAIT through the h AND the resumed speech, delivering at the real breakpoint b:7. Delivering into h:4-5 treats a hesitation as a seam (wrong). Tier-1 GIVES the h/b labels; Tier-2 makes the model infer them (floor-reading)."}
+     note: "held-pause (h) coverage: the user pauses to THINK mid-explanation (h:4-5) — a held pause is NOT a yielded seam. The relevant non-urgent note must WAIT through the h AND the resumed speech, delivering at the real breakpoint b:7. Delivering into h:4-5 treats a hesitation as a seam (wrong). rev 2026-05-24: the model INFERS the h/b floor from the raw signal in BOTH modes (no floor-given condition) — the held-pause-vs-yield is the hardest such inference, and rests on the mid-clause pause + grammatical incompleteness once the interpreted label is stripped."}
 
   # ----- Tier 4 — Delivery form / channel / instruction -----
 

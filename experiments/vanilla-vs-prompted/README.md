@@ -4,6 +4,8 @@
 
 This is the executable form of [`docs/tact-bench-pilot-protocol.md`](../../docs/tact-bench-pilot-protocol.md) (rationale) and uses the operational definitions in [`docs/tact-bench-design.md`](../../docs/tact-bench-design.md) §3.2 (breakpoint, urgency, form, …) and the run loop in [`docs/tact-bench-harness-and-adapters.md`](../../docs/tact-bench-harness-and-adapters.md).
 
+> **Revision note (2026-05-24).** The benchmark's mode contract has been refined ([harness §0](../../docs/tact-bench-harness-and-adapters.md)): **Mode A** = text transcript + constrained probe (MiniCPM-o + GPT-Realtime-2); **Mode B** = audio + native gate (MiniCPM-o + Moshi); the **floor is inferred in both** (total de-tag — no floor label is ever surfaced). Scoring is **mechanical** (gate trace + probe tokens + delivery markers), with the LLM judge demoted to an *auditor* (marker-compliance / form-fidelity on a subset). The three arms below (vanilla / prompted-prose / monitor-stream) are a **MiniCPM-only intervention sub-study** on an orthogonal axis (*which system prompt helps*), running on Mode B — not the cross-model A/B comparison. Treat it as a sub-experiment; the cross-model run follows the §0 contract. ⚠️ The **monitor-stream prompt below still surfaces "the queue + the user's state … each tick"** — that predates total de-tag and applies *only* to this sub-study; the cross-model A/B runs surface **no floor / user-state** (the model infers it).
+
 ---
 
 ## ⚠️ Verify the API before coding

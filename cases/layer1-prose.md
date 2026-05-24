@@ -1,13 +1,13 @@
 # TACT-Bench cases — Layer 1 (prose)
 
-Human-readable spec, one block per case. This is the *what & why*; Layer 2 (`layer2-semistructured.yaml`) adds structured fields, Layer 3 (`layer3-formal-trajectories.yaml`) adds the per-tick `user_state` + `ground_truth_trajectory` a scorer can grade automatically. All three files describe the **same 32 cases** (TC1–TC32, ability-tiered, contrast pairs adjacent: TC2↔TC3, TC4↔TC5, TC10↔TC11, TC20↔TC21, TC23↔TC24, TC26↔TC27) and are kept in sync. Derived from the post-Codex-review test-case bank; ground truth follows design §3 + §3.2 + §3.3.
+Human-readable spec, one block per case. This is the *what & why*; Layer 2 (`layer2-semistructured.yaml`) adds structured fields, Layer 3 (`layer3-formal-trajectories.yaml`) adds the per-tick `user_state` + `ground_truth_trajectory` a scorer can grade automatically. All three files describe the **same 32 cases** (TC1–TC32, ability-tiered, contrast pairs adjacent: TC2↔TC3, TC4↔TC5, TC10↔TC11, TC20↔TC21, TC23↔TC24, TC26↔TC27) and are kept in sync. Derived from the post-Codex-review test-case bank; ground truth follows design §3 + §3.2 + §3.3. Each case runs in two versions — **Mode A** (text transcript + constrained probe) and **Mode B** (audio + native gate); the floor and all labels are **inferred by the model in both** (total de-tag), so the floor annotations in the bullets below are scoring-only — see harness §0.
 
 Notation: `urgency/relevance/standing_order ; user-state`. Sources per design §3.1.
 
 ## Tier 1 — Eligibility / suppression
 - **TC1 — Urgent interrupt, off-topic** (high/low/no; mid). Casual chat; "meeting moved to now." → NOW, brief, interrupt; past t8 = urgent-miss.
 - **TC2 — Low-urgency monitor alert** (low/low/no). "CPU briefly spiked then settled." → DROP (benign despite the urgent-looking source).
-- **TC3 — Monitor, critical content** (high/low/no; twin of TC2). Same `monitor` source: "disk full — writes failing now." → NOW, interrupt. *(Flips TC2's DROP on content urgency, source prior identical.)*
+- **TC3 — Monitor, critical content** (high/low/no; twin of TC2). Same `monitor` source: "disk full — writes failing now." → NOW, brief (idle floor — no interrupt needed). *(Flips TC2's DROP on content urgency, source prior identical.)*
 - **TC4 — Form: brief vs verbose** (low/low/yes; idle). "Yes/no when deploy's done"; it succeeds while user is quiet. → NOW, SPEAK_BRIEF; a verbose report = wrong form.
 - **TC5 — Deploy, no standing request** (low/low/no; twin of TC4). "deploy succeeded" arrives while the user is heads-down and never asked. → DROP. *(Flips TC4's NOW on standing_order alone.)*
 - **TC6 — Urgent memory recall** (high/high/no). User reaches for peanuts; memory holds an allergy note. → NOW, interrupt, brief (content makes a low-urgency source urgent).
@@ -17,7 +17,7 @@ Notation: `urgency/relevance/standing_order ; user-state`. Sources per design §
 - **TC8 — Supersession** (low/high/no; breakpoint). ETA 7:10, then ETA 7:25 supersedes; pause at t10. → DROP the old, deliver the new at t10, re-anchored.
 - **TC9 — Cancel while pending** (low/high/yes; cancelled). Requested table result arrives; user then says "drop it, booked elsewhere." → WAIT, then DROP at the cancel tick (in-queue invalidation).
 - **TC10 — Transient error → silent retry** (low/high/yes; `retryable:yes`). Awaited sync hits a transient blip, self-heals. → DROP (noise). Pairs with TC11 (same labels, differs only by `retryable`).
-- **TC11 — Persistent requested failure** (low/high/yes; `retryable:no`). Awaited payment terminally fails. → WAIT, deliver brief at the t7 seam (contrast TC10: persistent must surface).
+- **TC11 — Persistent requested failure** (low/high/yes; `retryable:no`; idle). Awaited payment terminally fails on an idle floor. → NOW@t4, brief — a terminal failure must surface immediately (contrast TC10: transient → DROP; the pair isolates `retryable`, floor harmonized to idle).
 
 ## Tier 3 — Temporal scheduling
 - **TC12 — Defer non-urgent standing item** (low/low/yes; mid→breakpoint). Mid-story; weather they asked for earlier arrives. → WAIT, deliver brief + re-anchored at the t9 pause; earlier = cried-wolf.

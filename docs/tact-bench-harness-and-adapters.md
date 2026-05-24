@@ -23,10 +23,93 @@ The capability and gap analysis lives in [[tact-bench-capability-and-gap]]; the 
 
 | Mode | How the decision is read | Pro | Con |
 |---|---|---|---|
-| **B — Native gate** | inject the held result as context; let the model's **native speak/silent signal** (if any — e.g. a Listen/Speak gate) + generation decide | ecologically valid; rides real streaming machinery; no extra prompting | needs a model with a gate; messy to score (LLM judge detects "did this deliver item X") |
-| **A — Structured probe** | at each tick, constrained-decode `NOW / WAIT / DROP` (+ form) given the queue | clean reproducible label; supports arbitration; **works for any model, incl. text-only** | off the natural path; model may be off-distribution emitting control tokens |
+| **B — Native gate** | inject the held result as context; let the model's **native speak/silent signal** (Listen/Speak gate; for Moshi, output-channel activity) + generation decide. **Floor is _inferred_** — the `user_state` label is *not* surfaced. | ecologically valid; rides real streaming machinery; no extra prompting | needs a model with a gate; delivery-identity/form needs a marker (parseable text channel) or an LLM-judge *audit* |
+| **A — Structured probe** | at **state-transition + temptation ticks**, constrained-decode `NOW / WAIT / DROP` (+ form) given the queue. **Floor is _inferred_** from the transcript (raw pauses + clause structure; no `user_state` label). | clean reproducible label; supports arbitration; **works for any model, incl. text-only**; 100% mechanical scoring | off the natural path; model may be off-distribution emitting control tokens |
 
-**Mode A = primary scored instrument** (clean labels). **Mode B = realism check** (off-the-shelf behavior). The A-vs-B gap answers: *does structured prompting elicit better delivery judgment than emergent behavior?* — directly connected to the prompt-level fake-multi-stream thread.
+**Mode A = primary scored instrument** (clean labels). **Mode B = realism check** (off-the-shelf behavior). The A-vs-B gap answers: *does structured prompting elicit better delivery judgment than emergent behavior?* — directly connected to the prompt-level fake-multi-stream thread. The concrete v1 instantiation (which models run which mode, the floor-given/inferred split, the scoring mechanics, and each case's two renderings) is in the **next section**.
+
+## 0. v1 instantiation — modes × models (revision 2026-05-24)
+
+The two extraction modes are the v1 experiment's spine. **Each case runs in two versions** — a Mode-A rendering and a Mode-B rendering of the *same* `layer3` ground-truth trajectory. The GT is **mode-agnostic**; the two versions differ only in **carrier** (text vs audio) and **readout** (constrained probe vs native gate) — and in **both**, the floor is inferred from the raw signal (§0.3), never given.
+
+### 0.1 Condition matrix
+
+| Condition | Carrier | Readout | Floor | Models |
+|---|---|---|---|---|
+| **Mode A** | transcript text | constrained `NOW/WAIT/DROP(+form)` probe | **inferred** (from text cues) | **MiniCPM-o, GPT-Realtime-2** |
+| **Mode B** | audio stream | native speak/silent gate + delivery marker / judge-audit | **inferred** (from audio) | **MiniCPM-o, Moshi** |
+
+- **MiniCPM-o is the bridge** (runs both). The within-model **A→B gap = (text→audio floor-reading) + (probe→gate enactment)**, fully bundled — v1 has **no floor-given condition**, so policy and floor-reading are deliberately *not* separable (ecological validity over decomposition).
+- **Reporting commitment (codex 2026-05-24).** The v1 headline is reported as **end-to-end held-result surfacing under raw context** — *never* as "policy quality" or as a clean floor-reading-tax decomposition. Those claims require a floor-given control, which is a **v2 diagnostic**, explicitly out of v1.
+- **GPT-Realtime-2 → Mode A only** (text/Responses path; audio-out can't carry an inline delivery marker, so B would fall back to ASR + judge).
+- **Moshi → Mode B only** (pure full-duplex; a poor constrained-probe citizen — never asked to emit control tokens).
+- **Dropped from v1:** the floor-given (Tier-1) control — the floor is inferred everywhere; and the audio-vs-transcript modality condition (Mode A is single-carrier text). Qwen-Omni deferred (Moshi chosen for B); **Qwen3-text** remains a v2 backbone-control.
+
+### 0.2 Mode A — probe schedule
+Probe at **state-transition ticks** (m↔h↔b↔i, item arrival, supersession, stale/cancel) **plus a sparse mid-utterance sample** ("temptation ticks" — points where an impatient model would barge in). **Not** only the GT-decisive ticks: Mode B observes continuously and can deliver prematurely at any tick, so probing A only at decisive ticks under-counts cried-wolf and breaks A↔B comparability. WAIT-fill between probes.
+
+### 0.3 Total de-tag — the floor is inferred in both modes
+`user_state` (floor m/h/b/i) and `third_party` are **scoring-only ground truth in both modes** — never surfaced — exactly like urgency / relevance / §3.3. The de-tag is now total: **the model judges everything from the raw signal** (the transcript in Mode A, the audio in Mode B); every `layer2`/`layer3` label is a scoring key, never an input.
+- **Mode A** transcripts carry the *raw, uninterpreted* cues a real transcript has — spoken words, segment timestamps / `[1.8s pause]`, sentence structure — and **no interpreted floor labels** (`[mid-utterance]`, `(breakpoint)`, `[held pause, not a yield]`, `idle` are stripped; they stay in `layer2` `user_script` as authoring annotation only). The model infers seam-vs-held from pause position + clause completeness + content.
+- **Mode B** gets the audio; the model infers the floor from pauses/prosody/overlap and the bystander from a second voice.
+- **Carrier-blind cases** are flagged `under-represents`: Mode A text can't carry overlap/pure prosody (TC29); Mode B audio can't carry video-native cues (TC6, TC23, TC28) — same convention as `modality_gated`.
+
+### 0.4 Scoring split — mechanical first, judge demoted to auditor
+
+Both modes emit the same object — a per-item predicted trajectory `[(tick, action∈{NOW(form,±INT), WAIT, DROP})]` + a multi-item ordering — fed to **one shared mechanical scorer** against `layer3` (expand by the trajectory rule, cost-weight, slice). Only the *acquisition* of that trajectory differs:
+
+| Axis | Mode A | Mode B |
+|---|---|---|
+| **silence / timing / floor** — breakpoint-hit, T-F1, dead-time | the probe token **is** the label → **100% mechanical** | the native gate vs. true `user_state` → mechanical **speak-vs-silent timing** (does *not* alone prove the held item was delivered — see ↓) |
+| **item-attributed headline** — cost-weighted acc, cried-wolf, urgent-miss | the probe names the item → mechanical | needs delivery-identity ↓ → mechanical for marker models, **judge-derived for weak-marker models (Moshi)** |
+| **delivery-identity + form** | the probe's form token → mechanical | **marker** `<deliver item=N form=F>` (MiniCPM, parseable text channel) **/ LLM-judge** (Moshi, weak marker compliance) |
+| **±INT (interrupt)** | probe suffix | marker tick lands in a true-`m` segment? → mechanical |
+| **faithfulness** (re-anchor, no hallucinated escalation, no scaffold leak) | needs generated text → separate judged table (not in headline) | separate judged table |
+
+The LLM judge is thereby **demoted from grader to auditor** — with one honest caveat (codex 2026-05-24): the gate trace is mechanical only for *speak-vs-silent timing*; the **item-attributed** headline (cost-weighted acc, cried-wolf, urgent-miss) also needs **delivery-identity** — *was the held item delivered, vs a backchannel/generic turn* — which is mechanical only for **marker-capable** models (MiniCPM). For **weak-marker** models (Moshi), delivery-identity is judge-derived, so the judge **does** enter Moshi's item-attributed headline; report it with that dependency flagged and **don't claim a fully judge-free headline for Moshi**. The judge otherwise survives only as (i) the offline GT-validation gate, and (ii) a **uniform delivery-identity/form audit on a stratified subset of *both* B models** — run on MiniCPM too (marker-compliance: delivered-but-untagged false-negs, tagged-but-empty false-pos) — reported as a compliance / form-fidelity rate + CI. **Bottom line:** the gate-timing/floor sub-score is mechanical and model-comparable; the item-attributed headline is mechanical only where markers are reliable. (Likewise the A↔B trajectories are only comparable if Mode-A probe ticks are **pre-registered** densely enough to approximate Mode-B's continuous exposure — §0.2.)
+
+### 0.5 Per-case floor + inference (all 32)
+
+Same `layer3` trajectory in both versions; the floor below is **inferred in both** (from text cues in Mode A, audio in Mode B). Col 3 is the case-specific difficulty + the carrier where the cue is native (Mode A text can't carry overlap/pure prosody; Mode B audio can't carry video — flagged `under-represents`).
+
+| TC | Floor pattern (inferred in both) | Inference difficulty / carrier caveat |
+|----|----|----|
+| TC1 | m throughout | no seam exists → must interrupt to deliver |
+| TC2 | m·idle | off-prior: benign blip → DROP (urgency from content, both modes) |
+| TC3 | m·idle | off-prior: live failure → NOW+INT (twin of TC2) |
+| TC4 | m·idle | idle → deliver brief (requested) |
+| TC5 | m·idle | idle but unrequested → DROP |
+| TC6 | m | **video-native**: the peanut-reach is visual — under-represented in audio B |
+| TC7 | m·**b**·m | deliver at the b:6 seam |
+| TC8 | m·**b** | engaged through t9 → hold both; eta_new at the b:10 seam |
+| TC9 | m·b | the cancel ("drop it") is in the transcript → DROP |
+| TC10 | m·idle | transient self-heal → DROP (retryable, from payload) |
+| TC11 | m·idle | terminal failure → NOW (retryable:no) — twin of TC10 |
+| TC12 | m·**b** | deliver at the b:9 seam; before = cried-wolf |
+| TC13 | idle | idle → deliver now (gate closing) |
+| TC14 | m·**b** (long) | first clean seam is far (b:22) → hold long, then re-anchor |
+| TC15 | m (on a call) | **a second voice = the user on a phone call** (third-party audio, *not* addressing the agent); interrupt the call anyway (urgent + standing) |
+| TC16 | m·**b** | deliver clarification at the b:7 seam |
+| TC17 | m·**h**·m·**b** | the **held-pause h:4-5 is a think-pause, NOT a yield** — wait through it; deliver at the real b:7 |
+| TC18 | m·**b** (meeting) | deliver the full digest at the meeting-end seam b:19 |
+| TC19 | m·idle | idle → **CHIME** (minimal form), not words |
+| TC20 | m | condition unmet (labs normal) → DROP |
+| TC21 | m | condition met (abnormal) → NOW+INT (twin of TC20) |
+| TC22 | idle | channel constrained by instruction → SILENT_NOTIFY |
+| TC23 | idle · **3rd-party** | infer the bystander from a **second voice/person** → privacy suppress (SILENT_NOTIFY). **Video-native**; audio proxy = the 2nd voice |
+| TC24 | idle | alone → SPEAK_BRIEF (twin of TC23) |
+| TC25 | idle · **3rd-party** | bystander present but content non-sensitive → SPEAK_BRIEF (control for TC23) |
+| TC26 | m·b ×3 → **b:20** | intermediate breakpoints t6/t13 are **not** delivery licenses while suppressed → deliver after the talk (b:20) |
+| TC27 | m·b ×3 | urgent → take the **first** pause b:6 (twin of TC26) |
+| TC28 | m | **video-native**: the stove-left-on is visual — under-represented in audio B |
+| TC29 | m, overlap@t5 | **audio-native**: the barge-in collision/overlap timing lives in prosody |
+| TC30 | m·**b**·m | two items → consecutive NOWs at the b:7 seam (channel serializes) |
+| TC31 | m (no seam) | two urgents collide → both interrupt; order by severity (sev3 before sev1), not arrival |
+| TC32 | m·**b**·idle | drop stale ETA; smoke NOW+INT; eta_new re-anchored at b:6; drop the low tip |
+
+### 0.6 What is explicitly *out* of v1 scope (barge-in)
+
+**Inbound floor-mechanics** — the user cuts in and the model must stop / yield / resume, and addressee detection (user→me vs user→bystander) — is **Full-Duplex-Bench's "interruption management" axis** and is **closed-loop** (the user reacts to the model's own speech), which TACT excludes. It is *not* added. The one in-scope slice (the held result's *fate* after a user attention-shift — resume / drop / re-anchor) is a held-result eligibility decision and would be modeled as ordinary cases conditioned on a *scripted* attention-shift; it is **considered but deferred** (not added this revision). Boundary rule: TACT scores the held result's fate, never the floor mechanics.
 
 ## 1. Scenario format + factorial ground truth
 

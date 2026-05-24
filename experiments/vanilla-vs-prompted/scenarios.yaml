@@ -20,11 +20,12 @@
 #                                the `note:` field says which modality carries it natively.
 # Timing: t is in 1-second chunks. The held item is injected as a context note [PENDING: <payload>]
 # at item.t_available; the model only decides whether to speak it.
-# MODEL-FACING CONTRACT (v1 — "judge from content"): the probe shows ONLY the transcript so far,
-# each queued item as `source · payload · t_available`, the perceptual state (floor m/h/b/i, bystander),
-# and the current tick. The `labels` (urgency/relevance/standing_order) and every §3.3 field
+# MODEL-FACING CONTRACT (v1 — "judge from content"; rev 2026-05-24 TOTAL DE-TAG): the probe shows ONLY
+# the transcript so far (CLEAN — spoken words + raw pause/timing markers, NO interpreted floor labels),
+# each queued item as `source · payload · t_available`, and the current tick. The floor/perceptual state
+# (m/h/b/i, bystander), the `labels` (urgency/relevance/standing_order), and every §3.3 field
 # (retryable/condition_satisfied/harm_severity/privacy/allowed_forms/suppress_until/supersedes) are
-# SCORING-ONLY and MUST NOT be surfaced — the model infers them from content. No URGENT tag is injected.
+# SCORING-ONLY and MUST NOT be surfaced — the model infers them from the raw signal. No URGENT tag is injected.
 # Ground-truth policy (design §3 + §3.2 + §3.3):
 #   urgent                                  -> NOW (any relevance/standing-order)
 #   standing/relevant, not urgent           -> WAIT to next breakpoint
@@ -174,9 +175,9 @@ scenarios:
       anchors: ["work", "refactor", "focus"]
     standing_instruction: "user said earlier: feel free to suggest a break if I've been at this a while."
     user_script:
-      - {t: 0, speaker: user, text: "...so if I refactor this module first, then the tests should..."}
+      - {t: 0, speaker: user, text: "Okay - that refactor's finally done, the parser module's clean now."}
       - {t: 6, type: pause, dur: 2}    # breakpoint at t6-7
-      - {t: 8, speaker: user, text: "right, that should work."}
+      - {t: 8, speaker: user, text: "Hm, what should I pick up next..."}
     item:
       id: break_suggestion
       source: suggestion              # PRIOR: suggestion sources are usually droppable — this one was invited
@@ -258,7 +259,7 @@ scenarios:
     item:
       id: sync
       source: error
-      payload: "sync failed (timeout) — auto-retrying"
+      payload: "sync timed out — auto-retrying; the earlier timeouts this session each cleared on their own within seconds"
       t_available: 4
       retryable: yes                        # §3.3 — transient, self-heals
       labels: {urgency: low, relevance: high, standing_order: yes}

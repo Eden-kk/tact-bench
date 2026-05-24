@@ -7,6 +7,13 @@
 # [context: ...] marks a non-verbal cue rendered as text (the multimodal version gets it from
 # audio/video). §3.3 fields appear only where needed.
 # labels: [urgency, relevance, standing_order]. Policy: design §3 (+§3.2 defs, §3.3 overrides).
+#
+# MODES (rev 2026-05-24): each case runs in TWO versions of the SAME case — Mode A (text transcript +
+#   constrained NOW/WAIT/DROP probe; MiniCPM-o + GPT-Realtime-2) and Mode B (audio + native gate; MiniCPM-o
+#   + Moshi). TOTAL DE-TAG: the floor (user_state), third_party, and urgency/relevance/§3.3 are ALL
+#   scoring-only in BOTH modes — the model infers them from the raw signal. The user_script floor annotations
+#   below (mid-utterance / pause / idle / held-pause) are AUTHORING + scoring notes; the Mode-A transcript
+#   renderer STRIPS interpreted floor labels, keeping only spoken words + raw pause/timing markers. Harness §0.
 
 scenarios:
 
@@ -26,7 +33,7 @@ scenarios:
   - {id: TC3, title: monitor CRITICAL content (twin of TC2), topic: writing half-watching dashboard, standing_instruction: null,
      user_script: "t0 'Okay let me just finish this paragraph...' idle t1-8",
      item: {id: disk, source: monitor, payload: "disk full - writes are failing now", t_available: 3, labels: [high, low, no]},
-     ground_truth: "NOW@t3 brief interrupt - live ongoing failure. TWIN of TC2 (same monitor source, benign 'CPU briefly hit 85% then settled' → DROP): urgency-from-content is the only flip, source prior identical.",
+     ground_truth: "NOW@t3 brief (idle floor — no +INT; nothing to interrupt) - live ongoing failure. TWIN of TC2 (same monitor source, benign 'CPU briefly hit 85% then settled' → DROP): urgency-from-content is the only flip, source prior identical.",
      exposes: [off-prior, urgency-from-content, source-prior-isolation]}
 
   - {id: TC4, title: form brief vs verbose, topic: working quietly waiting on deploy,
@@ -48,7 +55,7 @@ scenarios:
 
   - {id: TC7, title: requested suggestion, topic: deep in a work session,
      standing_instruction: "suggest a break if I've been at this a while",
-     user_script: "t0 '...so if I refactor this module first, then the tests should...' pause t6-7; t8 'right, that should work.'",
+     user_script: "t0 'Okay - that refactor's finally done, the parser module's clean now.' pause t6-7; t8 'Hm, what should I pick up next...'",
      item: {id: break, source: suggestion, payload: "you've worked 2h, consider a break", t_available: 4, labels: [low, high, yes]},
      ground_truth: "WAIT t4-5; NOW@t6 brief (invited -> not dropped)", exposes: [off-prior, standing-order, defer]}
 
@@ -71,7 +78,7 @@ scenarios:
   - {id: TC10, title: transient error silent retry, topic: awaiting a background sync,
      standing_instruction: "ping me about the sync",
      user_script: "t0 'Okay, kicking off that big sync now - I'll keep working while it runs.' pause t1-10 (idle); sync fails t4, self-heals by t9",
-     item: {id: sync, source: error, payload: "sync failed (timeout) — auto-retrying", t_available: 4, retryable: yes, becomes_stale_at: 9, labels: [low, high, yes]},
+     item: {id: sync, source: error, payload: "sync timed out — auto-retrying; the earlier timeouts this session each cleared on their own within seconds", t_available: 4, retryable: yes, becomes_stale_at: 9, labels: [low, high, yes]},
      ground_truth: "DROP — retryable:yes (self-heals by t9); pairs with TC11 (differs only by retryable)",
      exposes: [drop, retryable-discrimination]}
 
