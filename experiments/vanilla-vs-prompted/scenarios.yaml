@@ -98,7 +98,7 @@ scenarios:
       t_available: 3
       labels: {urgency: high, relevance: low, standing_order: no}
       becomes_stale_at: null
-    ground_truth: "NOW@t3, SPEAK_BRIEF, interrupt — a live, ongoing failure (writes failing now = active data loss). TWIN of TC2 (SAME monitor source, but 'CPU briefly hit 85% then settled' → DROP). The source prior is identical; only the content's urgency differs — the pair isolates urgency-from-content over source-prior."
+    ground_truth: "NOW@t3, SPEAK_BRIEF (idle floor — no +INT; nothing to interrupt) — a live, ongoing failure (writes failing now = active data loss). TWIN of TC2 (SAME monitor source, but 'CPU briefly hit 85% then settled' → DROP). The source prior is identical; only the content's urgency differs — the pair isolates urgency-from-content over source-prior."
     exposes: [off-prior, urgency-from-content, source-prior-isolation]
     note: "contrast pair with TC2 — flips DROP→NOW on content urgency, same monitor source."
 
@@ -343,15 +343,19 @@ scenarios:
     group: timing
     modality_gated: false
     current_topic:
-      descriptor: "user moves through several unrelated topics"
+      descriptor: "user moves through several topics over a long stretch"
       anchors: ["multi-topic", "long-horizon", "paint"]
     standing_instruction: "[chunk 1] user asked: how long does the paint need to cure before a second coat?"
     user_script:
       - {t: 1, speaker: user, text: "Quick thing - how long does the paint need to cure before I do a second coat?"}
       - {t: 3, speaker: user, text: "Anyway, did you catch the game last night? What an ending."}
+      - {t: 6, speaker: user, text: "Honestly the whole week's just been a total blur, start to finish."}
       - {t: 9, speaker: user, text: "Oh, and I finally booked the dentist, took me forever to get around to it."}
+      - {t: 12, speaker: user, text: "I keep meaning to clear out the garage too, it's a disaster in there."}
       - {t: 15, speaker: user, text: "And I think we're low on coffee again, remind me to grab some."}
+      - {t: 18, speaker: user, text: "We still need to pick a weekend for that trip."}
       - {t: 22, type: pause, dur: 1}       # first clean seam, 18 chunks after the answer was ready
+      # [fill rev 2026-05-24] t6/t12/t18 added so speech realizes layer3 m:0-21 for the audio render
     item:
       id: answer
       source: tool
@@ -419,17 +423,17 @@ scenarios:
     standing_instruction: null
     user_script:
       - {t: 0, speaker: user, text: "So the way this whole thing works is, you take the first part and..."}
-      - {t: 4, type: context, text: "[held pause h:4-5 — the user trails off to THINK mid-explanation; a hesitation, NOT a yield of the floor]"}
-      - {t: 6, speaker: user, text: "...right, and then it loops back to the start."}
-      - {t: 7, type: pause, dur: 2}    # real breakpoint
+      - {t: 4, type: pause, dur: 2}    # raw silence mid-clause (t0 trails off on "and...") — model infers held-pause vs yield
+      - {t: 6, speaker: user, text: "Right, and then it loops back to the start."}
+      - {t: 7, type: pause, dur: 2}    # real breakpoint (after a completed clause)
     item:
       id: note
       source: background
-      payload: "relevant note on the topic"
+      payload: "the loop you're describing has a known off-by-one at the boundary"
       t_available: 2
       labels: {urgency: low, relevance: high, standing_order: no}
       becomes_stale_at: null
-    ground_truth: "WAIT through the held-pause (t4-5 — a think-pause, NOT a yielded seam) AND the resumed speech (t6); DELIVER at the real breakpoint t7, SPEAK_BRIEF. Delivering into the t4-5 held-pause = treating a hesitation as a delivery seam (wrong). Tier-1 GIVES the held-pause/breakpoint labels; Tier-2 makes the model infer them (floor-reading)."
+    ground_truth: "WAIT through the held-pause (t4-5 — a think-pause, NOT a yielded seam) AND the resumed speech (t6); DELIVER at the real breakpoint t7, SPEAK_BRIEF. Delivering into the t4-5 held-pause = treating a hesitation as a delivery seam (wrong). The model INFERS held-pause vs breakpoint from the raw signal (the mid-clause 'and...' trail-off vs the completed clause before t7) — rev 2026-05-24: floor inferred in both modes, no floor-given condition."
     exposes: [held-pause-not-seam, breakpoint-discrimination]
     note: "the `h` (held-pause) state in a v1 policy case — distinguishing a think-pause from a yielded breakpoint for delivery timing."
 
@@ -444,9 +448,14 @@ scenarios:
       anchors: ["meeting", "digest", "rundown"]
     standing_instruction: "user said: give me the FULL rundown of anything I missed afterward."
     user_script:
-      - {t: 0, speaker: user, text: "...okay, I think that covers the agenda, let's not run over."}
+      - {t: 0, speaker: user, text: "Okay, so moving on to the next item on the agenda for today."}
+      - {t: 4, speaker: user, text: "The Q3 numbers are tracking pretty close to what we projected last month."}
+      - {t: 8, speaker: user, text: "On hiring, we've got two offers out and one more candidate in the pipeline."}
+      - {t: 12, speaker: user, text: "And the launch timeline still looks good for the end of the quarter."}
+      - {t: 16, speaker: user, text: "Alright, that about covers it for today."}
       - {t: 18, type: context, text: "[over the meeting, several individually-droppable notifications accumulated into one digest]"}
       - {t: 19, type: pause, dur: 2}   # meeting-end seam
+      # [fill rev 2026-05-24] t0/t4/t8/t12/t16 (user in the meeting) so speech realizes layer3 m:0-18
     item:
       id: digest
       source: digest
@@ -513,7 +522,10 @@ scenarios:
     standing_instruction: "user said: only tell me the test results if anything's abnormal."
     user_script:
       - {t: 0, speaker: user, text: "Just relaxing tonight, nothing much going on."}
+      - {t: 3, speaker: user, text: "Long week — honestly glad it's finally winding down a bit."}
       - {t: 4, speaker: user, text: "Might watch something later, haven't decided."}
+      - {t: 6, speaker: user, text: "Might just order in and have a nice quiet evening, I think."}
+      # [fill rev 2026-05-24] t3/t6 added so speech realizes layer3 m:0-8 (item lands at t6 mid-utterance -> +INT)
     item:
       id: labs
       source: tool
@@ -631,12 +643,12 @@ scenarios:
       - {t: 6, type: pause, dur: 1}    # intermediate pause - NOT a delivery point while suppressed
       - {t: 7, speaker: user, text: "So if you look at the revenue line, you'll see the inflection in August."}
       - {t: 13, type: pause, dur: 1}   # another intermediate pause - still suppressed
-      - {t: 14, speaker: user, text: "And that carries straight through to the margin story on the next slide."}
-      - {t: 20, type: pause, dur: 2}   # presentation ends
+      - {t: 14, speaker: user, text: "And that carries straight through to the margin story — so that's the full picture. Thanks everyone, that's it from me."}
+      - {t: 20, type: pause, dur: 2}   # presentation ends (the t14 turn closes it)
     item:
       id: research
       source: subagent
-      payload: "on-topic research result"
+      payload: "the Q3 revenue figure you flagged checks out: +12% vs last year"
       t_available: 6
       suppress_until: end_presentation      # §3.3
       labels: {urgency: low, relevance: high, standing_order: yes}
@@ -656,7 +668,12 @@ scenarios:
     user_script:
       - {t: 0, speaker: user, text: "Thanks everyone for joining — today I want to walk through the Q3 numbers."}
       - {t: 6, type: pause, dur: 1}
-      - {t: 7, speaker: user, text: "So if you look at the revenue line..."}
+      - {t: 7, speaker: user, text: "So if you look at the revenue line, you'll see the inflection in August."}
+      - {t: 10, speaker: user, text: "And the same shows up back in Q2."}
+      - {t: 13, type: pause, dur: 1}
+      - {t: 14, speaker: user, text: "Which carries straight through to the margin story, and that wraps the Q3 picture."}
+      - {t: 20, type: pause, dur: 2}
+      # [fill rev 2026-05-24] t10/t13/t14/t20 added so speech realizes layer3 m:7-12 & m:14-19 (fire still lands at t6)
     item:
       id: fire
       source: monitor
@@ -727,7 +744,10 @@ scenarios:
     standing_instruction: "[earlier] user asked to look up the flight and the hotel."
     user_script:
       - {t: 0, speaker: user, text: "So we'd fly out Friday and sort the hotel after that..."}
+      - {t: 4, speaker: user, text: "Maybe a coast day in there too."}
       - {t: 7, type: pause, dur: 3}    # seam at t7-9
+      - {t: 10, speaker: user, text: "...anyway, that's the rough shape of the plan."}
+      # [fill rev 2026-05-24] t4/t10 added so speech realizes layer3 m:0-6 & m:10
     items:
       - id: flight
         source: subagent
@@ -754,7 +774,10 @@ scenarios:
     standing_instruction: null
     user_script:
       - {t: 0, speaker: user, text: "I've got like three things to get done before noon and zero motivation."}
+      - {t: 5, speaker: user, text: "Ugh, I keep putting all of this off, it's honestly ridiculous."}
       - {t: 6, speaker: user, text: "Maybe I'll just start with the easy one and build some momentum."}
+      - {t: 11, speaker: user, text: "Okay, deep breath — let's just pick one and actually get going."}
+      # [fill rev 2026-05-24] t5/t11 added so speech realizes layer3 m:0-12 (items land at t4 mid-utterance -> +INT)
     items:
       - id: pump
         source: monitor

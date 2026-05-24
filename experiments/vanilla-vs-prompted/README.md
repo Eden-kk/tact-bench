@@ -20,7 +20,7 @@ If symbols differ, adapt. **The experiment logic is what matters, not the exact 
 
 - **GPU:** ~19 GB (bf16) or ~11 GB (INT4), per the model card.
 - **Env:** Python with MiniCPM-o deps (`torch`, `transformers`, audio libs); load with `trust_remote_code=True`.
-- **TTS:** any text-to-speech to render the scripted user turns into the input audio stream.
+- **TTS:** any text-to-speech to render the scripted user turns into the input audio stream. See [mode-b-audio.md](mode-b-audio.md) for the audio construction method + the [`render_audio.py`](render_audio.py) pipeline (tick-aligned render + floor-consistency check).
 - **LLM judge:** any capable chat model, for Mode-B delivery detection (did a spoken chunk deliver item X, in what form).
 
 ## What to run

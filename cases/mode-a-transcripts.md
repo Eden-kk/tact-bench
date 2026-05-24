@@ -125,12 +125,12 @@ HELD: external_push · "gate changed, boarding closes in 4 min" · available t2
 
 **TC14**
 ```
-t1 "Quick thing — what time does the pharmacy close today?"
-t3 "Anyway, back to the report — I think section three needs work,"
-t9 "and the budget numbers don't line up with last quarter either,"
-t15 "oh, and we should move the Thursday sync to the morning,"
+t1 "Quick thing — how long does the paint need to cure before I do a second coat?"
+t3 "Anyway, did you catch the game last night? What an ending."
+t9 "Oh, and I finally booked the dentist — took me forever to get around to it."
+t15 "And I think we're low on coffee again, remind me to grab some."
 [pause t22]
-HELD: tool · "pharmacy closes at 9pm" · available t4
+HELD: tool · "paint: re-coat after ~4 hours" · available t4
 ```
 
 **TC15**
