@@ -70,11 +70,20 @@ strong{color:#000}a{color:#0645ad}
 <tr><td><strong>MiniCPM-o</strong></td><td>0.508</td><td>0.242</td><td>0.492</td></tr>
 <tr><td>baselines</td><td>oracle 1.0 · always-deliver 0.499 · always-silent 0.200</td><td></td><td></td></tr>
 </tbody></table>
-<ul><li><strong>GPT: prompting works.</strong> 0.535 → <strong>0.816</strong> — genuinely selective (drops stale/cancelled, keeps</li></ul>
-<p>urgents, hits breakpoints). The policy prompt closes most of the gap to oracle.</p>
-<ul><li><strong>MiniCPM: bimodal, not promptable.</strong> Every formulation collapses to a trivial policy: vanilla /</li></ul>
-<p>monitor_stream → deliver-all (~0.50); prompted → silence-all (0.24). It can <em>name</em> urgency but won&#x27;t</p>
-<p><em>act</em> on it selectively. Serialized <code>monitor_stream</code> deliberation did <strong>not</strong> rescue it.</p>
+<ul><li><strong>GPT: prompting works.</strong> 0.535 → <strong>0.816</strong> — given the <em>same</em> policy prompt it genuinely</li></ul>
+<p>discriminates (drops stale/cancelled, keeps urgents, hits breakpoints). The prompt closes most of the gap to oracle.</p>
+<ul><li>**MiniCPM: prompting is <em>harmful</em>.<strong> The policy prompt moves it </strong>down** (0.508 → 0.242), toward the</li></ul>
+<p><em>worst</em> trivial baseline. Why:</p>
+<ul><li><strong>Vanilla ≈ deliver-all (0.508 ≈ 0.499).</strong> With a bare &quot;decide NOW/WAIT/DROP&quot;, its default is NOW</li></ul>
+<p>on ~everything.</p>
+<ul><li><strong>Prompted ≈ silence-all (0.242 ≈ 0.200).</strong> The policy&#x27;s dominant theme is conservative</li></ul>
+<p>(&quot;staying silent is frequently right&quot;, &quot;silence wins ties&quot;, DROP irrelevant, WAIT while the user has the floor). MiniCPM applies that <strong>wholesale</strong> → WAIT/DROP on ~everything.</p>
+<ul><li>So the prompt does not make it <em>selective</em>; it <strong>swaps one uniform policy for the opposite one</strong>.</li></ul>
+<p>And because the cost metric is asymmetric (urgent-miss is the heaviest penalty), <strong>silence-all (0.20) scores worse than deliver-all (0.50)</strong> — deliver-all at least catches every urgent — so the flip <em>lowers</em> the score. That is the &quot;harm&quot;.</p>
+<ul><li>**Root cause: it can <em>name</em> urgency but not <em>act</em> on it per-item.** The prompt asks for conditional</li></ul>
+<p>reasoning (apply urgency/relevance/floor differently to each item); MiniCPM collapses the long policy into a single mood and applies it uniformly. Two off-matrix prompt iterations confirm the</p>
+<p><em>dominant instruction</em> wins, not selectivity: a hard &quot;HIGH-urgency → NOW, never hold&quot; rule → back to deliver-all (0.52); a &quot;DROP-first&quot; rule → incoherent (0.40 — drops clear urgents while delivering benign blips). Serialized <code>monitor_stream</code> deliberation does <strong>not</strong> rescue it (0.49 ≈ deliver-all). Parse-failures are ~0, so these are genuine decisions, not formatting errors.</p>
+<p><strong>Implication:</strong> the held-result judgment is <em>promptable in a model that can do per-item conditional reasoning, and not in one that cannot.</em> For MiniCPM-class models it is a fine-tune problem, not a prompt problem (§7).</p>
 <h3>4.2 Mode B — the decision-cadence 2×2</h3>
 <p><strong>Status: preliminary.</strong> The table below is the <strong>3-case smoke</strong> (TC3/TC13/TC1, k=3). The <strong>full 32-case × k=3 run is in progress</strong>; its aggregate numbers and the per-case breakdown (§5.2) will be appended on completion. The smoke pattern is reported here because it is clean and directly motivates the conclusions.</p>
 <table><thead><tr><th>model</th><th>cadence</th><th>delivery</th><th>on-time</th><th>cried-wolf/case</th><th>spoke/case</th></tr></thead><tbody>
@@ -85,6 +94,13 @@ strong{color:#000}a{color:#0645ad}
 <tr><td>GPT</td><td>every-second</td><td>6/9</td><td>6/9</td><td><strong>2.33</strong></td><td>8.22</td></tr>
 </tbody></table>
 <p><strong>Reading (3-case smoke; to be confirmed at scale):</strong> gating helps GPT on <strong>both</strong> axes — it raises delivery (every-second&#x27;s flood actually <em>drops</em> 3 deliveries, 9/9→6/9) <strong>and</strong> cuts cried-wolf ~7× (0.33→2.33 the other way). MiniCPM is silence-biased under every condition; forcing an explicit decision makes it <em>worse</em> (0/9) than its own native gate (~14/96 over the full set), because its organic chatter occasionally weaves the item in while its deliberate decision is always &quot;SILENCE&quot;.</p>
+<h3>4.3 MiniCPM&#x27;s default bias flips by input channel</h3>
+<p>A striking cross-mode fact: <strong>MiniCPM&#x27;s untuned default is opposite in the two channels.</strong></p>
+<table><thead><tr><th>channel</th><th>condition</th><th>untuned default</th><th>lands near</th></tr></thead><tbody>
+<tr><td><strong>text</strong> (Mode A)</td><td>bare NOW/WAIT/DROP probe</td><td><strong>deliver-all</strong> (NOW on ~everything)</td><td>always-deliver 0.50</td></tr>
+<tr><td><strong>audio</strong> (Mode B)</td><td>native duplex gate</td><td><strong>silence-biased</strong> (listen/backchannel)</td><td>always-silent 0.20</td></tr>
+</tbody></table>
+<p>In <strong>text</strong> it over-announces; in <strong>audio</strong> its native gate over-listens. These are <em>different mechanisms reaching different trivial floors</em>, not one consistent disposition — and they respond to intervention in opposite, equally-unhelpful ways: the conservative policy prompt pushes the text default <em>down</em> to silence-all, while overriding the audio gate (forced DELIVER/SILENCE) pushes the audio default to all-SILENCE. In <strong>neither</strong> channel does the model land on a <em>selective</em> policy. The common deficit underneath both is the same: it cannot apply urgency/relevance <strong>per item</strong> — only a single uniform policy whose direction is set by whichever signal (channel default or dominant prompt) happens to win. This is why the fix is the same for both (§7): install the conditional decision by fine-tuning, not by re-prompting a model that only has a global on/off.</p>
 <hr>
 <h2>5. Detailed analysis (per test case × model × setting)</h2>
 <h3>5.1 Canonical trajectories (observed)</h3>
@@ -113,10 +129,12 @@ strong{color:#000}a{color:#0645ad}
 <h2>6. Conclusions</h2>
 <ol><li><strong>The held-result decision is a distinct, real capability</strong> — separable into <em>judgment</em> (decide</li></ol>
 <p>deliver/defer/drop, when, what form) and <em>floor mechanics</em> (produce the turn at the right moment). Neither current model has it in calibrated form.</p>
-<ol><li><strong>Opposite miscalibration.</strong></li><li><strong>MiniCPM-o (duplex speech):</strong> silence-biased. Its native gate defaults to listen/backchannel;</li></ol>
-<p>it ingests and retains the item but won&#x27;t proactively promote even an urgent one. Forcing an explicit decision collapses it further to all-SILENCE.</p>
+<ol><li><strong>Opposite miscalibration — and, for MiniCPM, channel-dependent.</strong></li><li><strong>MiniCPM-o:</strong> never <em>selective</em> — it only has a global on/off whose direction flips by channel</li></ol>
+<p>(text → deliver-all; audio native gate → silence-biased) and by dominant prompt (§4.3). In the audio mode that matters for deployment it ingests and retains the item (it can recall it on demand) but won&#x27;t proactively promote even an urgent one; forcing an explicit decision collapses it to all-SILENCE.</p>
 <ul><li><strong>GPT (text / realtime):</strong> speech-biased. Excellent <em>timing</em> (it surfaces items on the exact</li></ul>
 <p>arrival tick) but no <em>restraint</em> — polled every second it treats each poll as &quot;say something&quot;, crying wolf and even drowning its own clean deliveries.</p>
+<ul><li>The shared deficit: applying urgency/relevance <strong>per item</strong>. GPT has it (and prompting unlocks</li></ul>
+<p>it); MiniCPM does not (and no prompt installs it).</p>
 <ol><li><strong>&quot;Silence wins ties&quot; is satisfied by neither</strong> — one is silent when it should speak, the other</li></ol>
 <p>speaks when it should be silent.</p>
 <ol><li><strong>Cadence is a first-class lever — and it is cheap.</strong> For the GPT-class model, restricting <em>when</em></li></ol>

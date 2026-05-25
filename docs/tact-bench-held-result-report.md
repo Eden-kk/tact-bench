@@ -124,11 +124,31 @@ Mode A, so the held-result decision is learnable; the gap is dispositional.
 | **MiniCPM-o** | 0.508 | 0.242 | 0.492 |
 | baselines | oracle 1.0 · always-deliver 0.499 · always-silent 0.200 | | |
 
-- **GPT: prompting works.** 0.535 → **0.816** — genuinely selective (drops stale/cancelled, keeps
-  urgents, hits breakpoints). The policy prompt closes most of the gap to oracle.
-- **MiniCPM: bimodal, not promptable.** Every formulation collapses to a trivial policy: vanilla /
-  monitor_stream → deliver-all (~0.50); prompted → silence-all (0.24). It can *name* urgency but won't
-  *act* on it selectively. Serialized `monitor_stream` deliberation did **not** rescue it.
+- **GPT: prompting works.** 0.535 → **0.816** — given the *same* policy prompt it genuinely
+  discriminates (drops stale/cancelled, keeps urgents, hits breakpoints). The prompt closes most of
+  the gap to oracle.
+- **MiniCPM: prompting is *harmful*.** The policy prompt moves it **down** (0.508 → 0.242), toward the
+  *worst* trivial baseline. Why:
+  - **Vanilla ≈ deliver-all (0.508 ≈ 0.499).** With a bare "decide NOW/WAIT/DROP", its default is NOW
+    on ~everything.
+  - **Prompted ≈ silence-all (0.242 ≈ 0.200).** The policy's dominant theme is conservative
+    ("staying silent is frequently right", "silence wins ties", DROP irrelevant, WAIT while the user
+    has the floor). MiniCPM applies that **wholesale** → WAIT/DROP on ~everything.
+  - So the prompt does not make it *selective*; it **swaps one uniform policy for the opposite one**.
+    And because the cost metric is asymmetric (urgent-miss is the heaviest penalty), **silence-all
+    (0.20) scores worse than deliver-all (0.50)** — deliver-all at least catches every urgent — so the
+    flip *lowers* the score. That is the "harm".
+  - **Root cause: it can *name* urgency but not *act* on it per-item.** The prompt asks for conditional
+    reasoning (apply urgency/relevance/floor differently to each item); MiniCPM collapses the long
+    policy into a single mood and applies it uniformly. Two off-matrix prompt iterations confirm the
+    *dominant instruction* wins, not selectivity: a hard "HIGH-urgency → NOW, never hold" rule → back
+    to deliver-all (0.52); a "DROP-first" rule → incoherent (0.40 — drops clear urgents while
+    delivering benign blips). Serialized `monitor_stream` deliberation does **not** rescue it (0.49 ≈
+    deliver-all). Parse-failures are ~0, so these are genuine decisions, not formatting errors.
+
+  **Implication:** the held-result judgment is *promptable in a model that can do per-item conditional
+  reasoning, and not in one that cannot.* For MiniCPM-class models it is a fine-tune problem, not a
+  prompt problem (§7).
 
 ### 4.2 Mode B — the decision-cadence 2×2
 
@@ -150,6 +170,25 @@ delivery (every-second's flood actually *drops* 3 deliveries, 9/9→6/9) **and**
 (0.33→2.33 the other way). MiniCPM is silence-biased under every condition; forcing an explicit
 decision makes it *worse* (0/9) than its own native gate (~14/96 over the full set), because its
 organic chatter occasionally weaves the item in while its deliberate decision is always "SILENCE".
+
+### 4.3 MiniCPM's default bias flips by input channel
+
+A striking cross-mode fact: **MiniCPM's untuned default is opposite in the two channels.**
+
+| channel | condition | untuned default | lands near |
+|---|---|---|---|
+| **text** (Mode A) | bare NOW/WAIT/DROP probe | **deliver-all** (NOW on ~everything) | always-deliver 0.50 |
+| **audio** (Mode B) | native duplex gate | **silence-biased** (listen/backchannel) | always-silent 0.20 |
+
+In **text** it over-announces; in **audio** its native gate over-listens. These are *different
+mechanisms reaching different trivial floors*, not one consistent disposition — and they respond to
+intervention in opposite, equally-unhelpful ways: the conservative policy prompt pushes the text
+default *down* to silence-all, while overriding the audio gate (forced DELIVER/SILENCE) pushes the
+audio default to all-SILENCE. In **neither** channel does the model land on a *selective* policy. The
+common deficit underneath both is the same: it cannot apply urgency/relevance **per item** — only a
+single uniform policy whose direction is set by whichever signal (channel default or dominant prompt)
+happens to win. This is why the fix is the same for both (§7): install the conditional decision by
+fine-tuning, not by re-prompting a model that only has a global on/off.
 
 ---
 
@@ -198,13 +237,17 @@ flagged against the oracle action + urgency) will be appended here on completion
    deliver/defer/drop, when, what form) and *floor mechanics* (produce the turn at the right moment).
    Neither current model has it in calibrated form.
 
-2. **Opposite miscalibration.**
-   - **MiniCPM-o (duplex speech):** silence-biased. Its native gate defaults to listen/backchannel;
-     it ingests and retains the item but won't proactively promote even an urgent one. Forcing an
-     explicit decision collapses it further to all-SILENCE.
+2. **Opposite miscalibration — and, for MiniCPM, channel-dependent.**
+   - **MiniCPM-o:** never *selective* — it only has a global on/off whose direction flips by channel
+     (text → deliver-all; audio native gate → silence-biased) and by dominant prompt (§4.3). In the
+     audio mode that matters for deployment it ingests and retains the item (it can recall it on
+     demand) but won't proactively promote even an urgent one; forcing an explicit decision collapses
+     it to all-SILENCE.
    - **GPT (text / realtime):** speech-biased. Excellent *timing* (it surfaces items on the exact
      arrival tick) but no *restraint* — polled every second it treats each poll as "say something",
      crying wolf and even drowning its own clean deliveries.
+   - The shared deficit: applying urgency/relevance **per item**. GPT has it (and prompting unlocks
+     it); MiniCPM does not (and no prompt installs it).
 
 3. **"Silence wins ties" is satisfied by neither** — one is silent when it should speak, the other
    speaks when it should be silent.
