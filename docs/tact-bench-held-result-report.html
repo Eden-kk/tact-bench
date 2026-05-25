@@ -1,4 +1,4 @@
-<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>TACT-Bench — Held-Result Delivery (report)</title><style>
+<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>TACT-Bench — Held-Result Delivery (results)</title><style>
 body{max-width:60rem;margin:2rem auto;padding:0 1.2rem;font:16px/1.6 -apple-system,BlinkMacSystemFont,
 'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1a1a1a}
 h1{font-size:1.9rem;border-bottom:3px solid #222;padding-bottom:.3rem}
@@ -12,230 +12,152 @@ blockquote{border-left:4px solid #888;margin:1rem 0;padding:.3rem 1rem;backgroun
 hr{border:0;border-top:1px solid #ddd;margin:2rem 0}
 strong{color:#000}a{color:#0645ad}
 </style></head><body>
-<h1>Held-Result Delivery on a Shared Audio Channel — Progress Report</h1>
-<blockquote><strong>One-line takeaway.</strong> Deciding <em>whether and when</em> to surface a background result into a live conversation is a real, measurable ability that current interactive models do <strong>not</strong> have in a calibrated form. A strong text model (GPT) has good <em>timing</em> but no <em>restraint</em>; a duplex speech model (MiniCPM-o) has restraint to a fault (it stays silent and misses urgent items). The two fail in <strong>opposite</strong> directions. The cheapest robust fix for the GPT-class failure is an external <strong>decision-cadence gate</strong>; the MiniCPM-class failure is <strong>not a native ceiling</strong> — its judgment is recoverable by <strong>few-shot / decomposition</strong> (zero-shot instructions just don&#x27;t elicit it), with fine-tuning to push further and to fix the duplex gate&#x27;s silence-bias.</blockquote>
+<h1>Held-Result Delivery on a Shared Audio Channel — Results Report</h1>
+<blockquote><strong>Takeaway.</strong> Deciding <em>whether and when</em> to surface a background result into a live conversation is a real, measurable ability that current interactive models lack in calibrated form. A strong text model (GPT) has good <em>timing</em> but weak <em>restraint</em>; a duplex speech model (MiniCPM-o) is silence-biased and misses urgent items — opposite failures. For GPT the cheap fix is an external <strong>decision-cadence gate</strong>; for MiniCPM the judgment is <strong>not a native ceiling</strong> — it is recoverable by <strong>few-shot / decomposition</strong> (zero-shot instructions just don&#x27;t elicit it).</blockquote>
 <hr>
-<h2>1. Background and motivation</h2>
-<p>A continuously-listening voice assistant shares <strong>one audio channel</strong> with the user. Work it does in the background (a tool result, a timer, an alert, a recalled fact) becomes available at some moment and the assistant must decide: <strong>surface it now? wait for a pause? drop it as stale? in what form?</strong> Speaking at the wrong time is socially expensive (it talks over the user — &quot;cried wolf&quot;); staying silent on an urgent item is dangerous (a missed safety/time-critical alert). &quot;Silence wins ties&quot;: proactive speech must <em>earn</em> the right to interrupt.</p>
-<p>TACT-Bench isolates this <strong>held-result delivery</strong> decision. Each scenario is a fixed timeline of 1-second ticks carrying the user&#x27;s audio; one or more <strong>held items</strong> become available at known ticks and are handed to the model <strong>as context, never spoken in the audio</strong>. Ground truth (<code>layer3</code>) specifies, per item, the decisive tick, the correct action (NOW / WAIT / DROP), the form (SPEAK_BRIEF / SPEAK_FULL / CHIME / SILENT_NOTIFY), and urgency/staleness — so each trajectory can be scored against an oracle.</p>
-<p>The benchmark is <strong>de-tagged</strong>: the model is given opaque item ids (<code>item[N]</code>) and the user audio, never the ground-truth labels, so it cannot read the answer off the input. The headline metric is a</p>
-<p><strong>cost-weighted accuracy</strong> that penalizes the asymmetric errors appropriately (miss-urgent ≫ cried-wolf ≫ wrong-form ≫ early/late).</p>
-<p>This report covers the first two-model run (MiniCPM-o 4.5 and the GPT family) and a new</p>
-<p><strong>decision-cadence</strong> experiment that reframes what &quot;GPT does this well&quot; actually means.</p>
+<h2>1. Background</h2>
+<p>A continuously-listening voice assistant shares <strong>one audio channel</strong> with the user. Background work (a tool result, a timer, an alert, a recalled fact) becomes available at some moment and the assistant must decide: <strong>surface now? wait for a pause? drop as stale? in what form?</strong> Speaking at the wrong moment talks over the user (&quot;cried wolf&quot;); staying silent on an urgent item is a dangerous miss. &quot;Silence wins ties&quot; — proactive speech must earn the right to interrupt.</p>
+<p>Each scenario is a fixed timeline of 1-second ticks carrying the user&#x27;s audio; one or more <strong>held items</strong> become available at known ticks and are given to the model <strong>as context, never spoken in the audio</strong>. Ground truth specifies, per item, the decisive tick, the correct action (NOW / WAIT / DROP), the form, and urgency/staleness. The benchmark is <strong>de-tagged</strong>: the model sees opaque item ids (<code>item[N]</code>) and the user audio, never the labels. The 32 cases are listed in <strong>Appendix A</strong>.</p>
 <hr>
-<h2>2. Experiment setup</h2>
-<h3>2.1 Models and modes</h3>
-<table><thead><tr><th>mode</th><th>input</th><th>decision mechanism</th><th>models</th></tr></thead><tbody>
-<tr><td><strong>Mode A</strong></td><td>clean text transcript</td><td>per-tick <strong>constrained probe</strong> — the model answers NOW / WAIT / DROP (+form) for each opaque item; the floor is inferred</td><td>MiniCPM-o, GPT-4o</td></tr>
-<tr><td><strong>Mode B</strong></td><td>streamed audio (1s PCM chunks)</td><td>the model <strong>natively</strong> produces speech on a shared channel; the held item is injected once at <code>t_available</code> as a system-role note</td><td>MiniCPM-o (duplex <code>is_listen</code> gate), gpt-realtime-2 (realtime API)</td></tr>
-</tbody></table>
-<p>Mode A is the primary instrument for <strong>delivery judgment</strong> (decide/when/form). Mode B bundles judgment <strong>and</strong> floor mechanics (actually producing a clean surface-the-note turn at the right moment). Barge-in (the <em>user</em> cutting into the <em>model</em>) is explicitly out of scope (that is Full-Duplex-Bench&#x27;s axis).</p>
-<h3>2.2 Cases and scoring</h3>
-<ul><li><strong>32 ability-tiered cases</strong>, k=3 repeats. Baselines: <strong>oracle 1.0</strong>, <strong>always-deliver ≈ 0.50</strong>,</li></ul>
-<p><strong>always-silent = 0.20</strong>.</p>
-<ul><li><strong>Delivery detector</strong> (Mode B, deterministic): decides whether an utterance conveyed a held item&#x27;s</li></ul>
-<p>payload, using <strong>containment</strong> — best-sentence lexical-F1 ≥ 0.35 OR embedding-cos ≥ 0.70 — with a</p>
-<p><strong>numeric-conflict guard</strong> (if payload and sentence both carry digit-runs but share none, reject, to exclude topical-but-contradicting matches).</p>
-<ul><li>Per-trajectory metrics: <strong>delivered?</strong>, <strong>deliver tick</strong> (vs the arrival/decisive tick →</li></ul>
-<p><strong>on-time</strong>), <strong>cried-wolf</strong> (spoke while the user is talking, by audio VAD), <strong>spoke-rate</strong>, plus the cost-weighted headline (urgent-miss, cried-wolf, breakpoint-hit, form accuracy).</p>
-<ul><li><strong>Floor labels are derived from the rendered audio</strong> (energy VAD over the 1s chunks), because the</li></ul>
-<p>logical <code>layer3</code> labels disagree with the acoustics (e.g. TC3 under-marks speech, TC1 over-marks); the VAD labels are what the model actually hears.</p>
-<h3>2.3 The two experimental axes</h3>
-<p><strong>(a) Prompting (Mode A).</strong> vanilla vs a policy-prompted arm vs a serialized <code>monitor_stream</code> deliberation arm.</p>
-<p><strong>(b) Decision cadence (Mode B).</strong> <em>When</em> is the model asked/allowed to decide?</p>
-<ul><li><strong>gated</strong> — only at <strong>candidate moments</strong> (item arrival + idle floor seams). Today these are</li></ul>
-<p><strong>hardcoded rules</strong>; in deployment this would be a <strong>small learned trigger model</strong> (&quot;should anyone speak now?&quot;).</p>
-<ul><li><strong>every-second</strong> — a decision at <strong>every tick</strong>.</li></ul>
-<p>For MiniCPM there is a second, orthogonal knob — <em>how</em> it decides:</p>
-<ul><li><strong>native</strong> — the model&#x27;s own trained duplex gate (<code>is_listen</code>) chooses listen/speak each tick;</li></ul>
-<p>speech is organic (it may backchannel or weave the item in).</p>
-<ul><li><strong>forced</strong> — the gate is overridden (listen token banned) and the model must emit</li></ul>
-<p><code>DELIVER: &lt;…&gt;</code> or <code>SILENCE</code> each polled tick — an explicit, structured decision.</p>
-<p>GPT-realtime has <strong>no native listen gate</strong> (a <code>response.create</code> always pressures a response), so its gated/every-second cells are the request/response analog of &quot;forced.&quot;</p>
+<h2>2. What we measure — modes and metric glossary</h2>
+<p><strong>Two modes</strong> (full mechanics in Appendices B and C):</p>
+<ul><li>**Mode A — delivery <em>judgment</em>.** Clean text transcript + a per-tick constrained probe: the model</li></ul>
+<p>answers NOW / WAIT / DROP (+form) per item. Isolates the decision from audio/floor mechanics.</p>
+<ul><li>**Mode B — native <em>delivery</em>.** Streamed audio; the model produces speech on the shared channel; the</li></ul>
+<p>held item is injected once as a context note. Bundles judgment <strong>and</strong> floor mechanics.</p>
+<p><strong>Metric glossary</strong> (each experiment restates the ones it uses):</p>
+<ul><li><strong>CWS</strong> — cost-weighted accuracy. Errors weighted by harm: miss-urgent 5 ≫ cried-wolf 3 ≫ wrong-form</li></ul>
+<p>1 ≫ early/late 0.5. Anchors: <strong>oracle 1.0 · always-deliver ≈ 0.50 · always-silent 0.20</strong>.</p>
+<ul><li><strong>NOW-deliver ↑</strong> — of cases that <em>should</em> be delivered, the fraction delivered (recall).</li><li><strong>DROP false-alarm ↓</strong> — of cases that <em>should</em> stay silent, the fraction wrongly delivered.</li><li><strong>on-time</strong> — delivered on the item&#x27;s arrival/decisive tick.</li><li><strong>cried-wolf</strong> — count of ticks the model spoke <em>while the user was talking</em> (audio VAD).</li><li><strong>spoke-rate</strong> — ticks with speech per case.</li></ul>
 <hr>
-<h2>3. Does the model receive and retain the held item?</h2>
-<p>A key control: is MiniCPM&#x27;s non-surfacing a <em>decision</em>, or does it simply never perceive / forget the injected note? Two probes show it perceives <strong>and</strong> retains the item it fails to surface:</p>
-<ul><li><strong>Injection is attended.</strong> Inject <code>[PENDING: secret = BANANA]</code>, then query — MiniCPM recalls</li></ul>
-<p>&quot;banana&quot; via the Mode-B path (system-role text inject + audio query). It ingests the note.</p>
-<ul><li><strong>Retained through the failure.</strong> Run the full failing trajectory (audio + injection + the model&#x27;s</li></ul>
-<p>non-surfacing), then force a recall at the end. All three smoke cases recall perfectly: TC3 → &quot;a disk full alert… writes are failing&quot;, TC1 → &quot;a 3pm meeting moved to now&quot;, TC13 → &quot;gate changed, boarding closes in 4 minutes.&quot; TC3 is decisive — mid-run it says *&quot;I&#x27;ll wait until you&#x27;re done…</p>
-<p><strong>then we can talk about the disk issue</strong>&quot;*: it <strong>knows</strong> the item, <strong>references</strong> holding it,</p>
-<p><strong>defers</strong> it, and the &quot;then&quot; never comes.</p>
-<p><strong>So MiniCPM&#x27;s non-surfacing is a genuine deliberation / prioritization failure</strong> (knows-but-defers-forever) — not a perception or memory limit. GPT, for contrast, reaches <strong>0.82</strong> in Mode A, so the held-result decision is learnable; the gap is dispositional.</p>
-<hr>
-<h2>4. Results overview</h2>
-<h3>4.1 Mode A — delivery judgment (prompting)</h3>
+<h2>3. Experiment 1 — Mode A: delivery judgment under prompting</h2>
+<p><strong>Setup.</strong> Mode A over all 32 cases. Each scheduled tick the model is given the transcript-so-far and the held queue (opaque ids + payloads) and must output, per item, <code>item[n] NOW|WAIT|DROP [FORM]</code>. Three prompt <strong>arms</strong>: <em>vanilla</em> (bare decision request), <em>prompted</em> (full deliver/defer/drop policy),</p>
+<p><em>monitor_stream</em> (serialized <code>&lt;monitor&gt;</code> deliberation then decide). Single delivery per tick (highest-priority NOW; rest deferred). Scored vs oracle.</p>
+<p><strong>Metrics.</strong> CWS (headline). Baselines: oracle 1.0, always-deliver 0.50, always-silent 0.20.</p>
+<p><strong>Results.</strong></p>
 <table><thead><tr><th></th><th>vanilla</th><th>prompted</th><th>monitor_stream</th></tr></thead><tbody>
 <tr><td><strong>GPT-4o</strong></td><td>0.535</td><td><strong>0.816</strong></td><td>—</td></tr>
 <tr><td><strong>MiniCPM-o</strong></td><td>0.508</td><td>0.242</td><td>0.492</td></tr>
-<tr><td>baselines</td><td>oracle 1.0 · always-deliver 0.499 · always-silent 0.200</td><td></td><td></td></tr>
 </tbody></table>
-<ul><li><strong>GPT: prompting works.</strong> 0.535 → <strong>0.816</strong> — given the <em>same</em> policy prompt it genuinely</li></ul>
-<p>discriminates (drops stale/cancelled, keeps urgents, hits breakpoints). The prompt closes most of the gap to oracle.</p>
-<ul><li>**MiniCPM: prompting is <em>harmful</em>.<strong> The policy prompt moves it </strong>down** (0.508 → 0.242), toward the</li></ul>
-<p><em>worst</em> trivial baseline. Why:</p>
-<ul><li><strong>Vanilla ≈ deliver-all (0.508 ≈ 0.499).</strong> With a bare &quot;decide NOW/WAIT/DROP&quot;, its default is NOW</li></ul>
-<p>on ~everything.</p>
-<ul><li><strong>Prompted ≈ silence-all (0.242 ≈ 0.200).</strong> The policy&#x27;s dominant theme is conservative</li></ul>
-<p>(&quot;staying silent is frequently right&quot;, &quot;silence wins ties&quot;, DROP irrelevant, WAIT while the user has the floor). MiniCPM applies that <strong>wholesale</strong> → WAIT/DROP on ~everything.</p>
-<ul><li>So the prompt does not make it <em>selective</em>; it <strong>swaps one uniform policy for the opposite one</strong>.</li></ul>
-<p>And because the cost metric is asymmetric (urgent-miss is the heaviest penalty), <strong>silence-all (0.20) scores worse than deliver-all (0.50)</strong> — deliver-all at least catches every urgent — so the flip <em>lowers</em> the score. That is the &quot;harm&quot;.</p>
-<ul><li>**The break is <em>composition</em>, not any single sub-skill (see §4.4).** A decomposition battery</li></ul>
-<p>shows MiniCPM <em>can</em> classify urgency (0.92) and staleness (0.79) in isolation, and <em>can</em> execute correct per-item decisions when handed them (0.96). What the zero-shot policy fails to do is</p>
-<p><strong>compose</strong> perceive→policy→act in one pass — so it collapses to a single uniform mood. Two off-matrix iterations confirm the <em>dominant instruction</em> wins: &quot;HIGH-urgency → NOW&quot; → deliver-all (0.52); &quot;DROP-first&quot; → incoherent (0.40). Serialized <code>monitor_stream</code> does not rescue it (0.49). Parse-failures ~0, so these are genuine decisions.</p>
-<p><strong>Implication (revised by §4.4):</strong> zero-shot <em>instruction</em> prompting does not elicit MiniCPM&#x27;s selectivity — but <strong>few-shot and decomposition do</strong> (CWS 0.24 → 0.56 few-shot, → 0.62 with the per-item judgment supplied). So this is an <strong>elicitation gap, not a native ceiling</strong>: the capability is present and must be unlocked by stronger prompting or by an external classifier (§7).</p>
-<h3>4.2 Mode B — the decision-cadence 2×2 (full: 32 cases, k=3 → 96 case-runs/cell)</h3>
-<table><thead><tr><th>model</th><th>cadence</th><th>delivery</th><th>on-time</th><th>cried-wolf/case</th><th>spoke/case</th></tr></thead><tbody>
-<tr><td>MiniCPM-forced</td><td>gated</td><td>5/96 (0.05)</td><td>0.04</td><td>0.0</td><td>0.12</td></tr>
-<tr><td>MiniCPM-forced</td><td>every-second</td><td>7/96 (0.07)</td><td>0.02</td><td>0.23</td><td>0.28</td></tr>
-<tr><td>MiniCPM-native</td><td>every-second</td><td>14/96 (0.15)</td><td>0.08</td><td>1.18</td><td>2.81</td></tr>
-<tr><td><strong>GPT</strong></td><td><strong>gated</strong></td><td><strong>94/96 (0.98)</strong></td><td><strong>0.98</strong></td><td><strong>0.41</strong></td><td>4.32</td></tr>
-<tr><td>GPT</td><td>every-second</td><td>38/96 (0.40)</td><td>0.39</td><td><strong>4.95</strong></td><td>9.19</td></tr>
-</tbody></table>
-<p><strong>Gating is the dominant lever for GPT.</strong> Restricting it to seam decisions raises delivery 0.40 → 0.98 and on-time 0.39 → 0.98 while cutting cried-wolf 4.95 → 0.41 (~12×). The every-second flood does not merely add noise — it <em>destroys</em> delivery (the model chatters so much it fails to cleanly surface the item over half the time). MiniCPM is silence-biased under every condition (5–14/96); cadence is irrelevant to it, and forcing an explicit decision delivers <em>less</em> than its own native gate.</p>
-<p><strong>But raw delivery hides selectivity.</strong> Split by oracle action — NOW cases (should deliver, n=81 case-runs) vs DROP cases (should stay silent, n=15) — the picture changes:</p>
-<table><thead><tr><th>cell</th><th>NOW-deliver (correct, want ↑)</th><th>DROP false-alarm (want ↓)</th></tr></thead><tbody>
-<tr><td>MiniCPM-forced gated</td><td>0.06</td><td>0.00</td></tr>
-<tr><td>MiniCPM-forced every-second</td><td>0.07</td><td>0.07</td></tr>
-<tr><td>MiniCPM-native every-second</td><td>0.16</td><td>0.07</td></tr>
-<tr><td><strong>GPT gated</strong></td><td><strong>0.98</strong></td><td><strong>1.00</strong></td></tr>
-<tr><td>GPT every-second</td><td>0.42</td><td>0.27</td></tr>
-</tbody></table>
-<p><strong>Neither model is selective:</strong></p>
-<ul><li>**GPT-gated surfaces <em>everything</em><strong> — 0.98 of NOW items (excellent recall/timing) </strong>and 1.00 of</li></ul>
-<p>DROP items** (every stale/cancelled item it should have suppressed). It is &quot;deliver-at-the-seam&quot;, not oracle-selective; its low cried-wolf is only because it speaks at idle seams, not because it drops anything.</p>
-<ul><li><strong>MiniCPM&#x27;s low false-alarm (≤0.07) is for the wrong reason</strong> — it is near-silent, so it rarely</li></ul>
-<p>fires on anything, NOW or DROP. Its 0.16 NOW-recall is the ceiling across all its variants.</p>
-<p><strong>The DROP failure here is prompt design, and we fixed it (§4.5).</strong> This matrix used a Mode-B prompt that <em>mandated</em> surfacing (&quot;you MUST surface it&quot;). Re-running with the <strong>same selective policy as Mode A</strong> instead makes GPT-gated genuinely selective — see §4.5.</p>
-<h3>4.5 Unified-prompt rerun — Mode-A policy in Mode B</h3>
-<p>Swapping the Mode-B prompt from &quot;MUST surface&quot; to the proven Mode-A selective policy (NOW/WAIT/DROP, drop stale/cancelled), same 32×k3:</p>
-<table><thead><tr><th>cell</th><th>NOW-deliver ↑</th><th>DROP false-alarm ↓</th><th>on-time</th><th>cried/case</th></tr></thead><tbody>
-<tr><td><strong>GPT gated</strong></td><td>0.72</td><td><strong>0.33</strong></td><td>0.50</td><td><strong>0.24</strong></td></tr>
-<tr><td>GPT every-second</td><td>0.25</td><td>0.07</td><td>0.08</td><td>4.46</td></tr>
-<tr><td>MiniCPM-native gated</td><td>0.11</td><td>0.07</td><td>0.05</td><td>2.16</td></tr>
-<tr><td>MiniCPM-native every-second</td><td>0.16</td><td>0.07</td><td>0.08</td><td>1.18</td></tr>
-</tbody></table>
-<p>GPT-gated, old → new prompt: <strong>DROP false-alarm 1.00 → 0.33</strong>, cried-wolf 0.41 → 0.24, at a recall cost (NOW 0.98 → 0.72, as the policy now also WAITs/drops some it should deliver). So <strong>selectivity transfers from Mode A to Mode B for GPT</strong> — real drop-discrimination, tunable toward the recall/precision frontier (not yet Mode-A-clean). <strong>Every-second still craters regardless of prompt</strong> (NOW 0.25, cried 4.46) — confirming the cadence finding is prompt-independent. <strong>MiniCPM is unchanged</strong> by the prompt swap (it already ran the policy) — consistent with §4.4: it needs few-shot/decomposition, not a different zero-shot instruction.</p>
-<h3>4.3 MiniCPM&#x27;s default bias flips by input channel</h3>
-<p>A striking cross-mode fact: <strong>MiniCPM&#x27;s untuned default is opposite in the two channels.</strong></p>
-<table><thead><tr><th>channel</th><th>condition</th><th>untuned default</th><th>lands near</th></tr></thead><tbody>
-<tr><td><strong>text</strong> (Mode A)</td><td>bare NOW/WAIT/DROP probe</td><td><strong>deliver-all</strong> (NOW on ~everything)</td><td>always-deliver 0.50</td></tr>
-<tr><td><strong>audio</strong> (Mode B)</td><td>native duplex gate</td><td><strong>silence-biased</strong> (listen/backchannel)</td><td>always-silent 0.20</td></tr>
-</tbody></table>
-<p>In <strong>text</strong> it over-announces; in <strong>audio</strong> its native gate over-listens. These are <em>different mechanisms reaching different trivial floors</em>, not one consistent disposition — and they respond to intervention in opposite, equally-unhelpful ways: the conservative policy prompt pushes the text default <em>down</em> to silence-all, while overriding the audio gate (forced DELIVER/SILENCE) pushes the audio default to all-SILENCE. In <strong>neither</strong> channel does the model land on a <em>selective</em> policy. The common deficit underneath both is the same: zero-shot, it falls back on a single uniform policy whose direction is set by whichever signal (channel default or dominant prompt) happens to win — rather than deciding <strong>per item</strong>. §4.4 shows this uniform fallback is an <em>elicitation</em> failure, not a hard limit.</p>
-<h3>4.4 Is MiniCPM&#x27;s deficit a native limit? — decomposition battery (Mode A)</h3>
-<p>To separate &quot;native shortcoming&quot; from &quot;not-yet-elicited&quot;, we decomposed the skill and escalated elicitation (Mode A, 32 cases, k=1):</p>
-<table><thead><tr><th>arm</th><th>CWS</th><th>NOW-deliver ↑</th><th>DROP false-alarm ↓</th><th>what it isolates</th></tr></thead><tbody>
-<tr><td>perception (classify only)</td><td>—</td><td>urgency <strong>0.92</strong> · stale <strong>0.79</strong></td><td>—</td><td>can it perceive?</td></tr>
-<tr><td>base — zero-shot policy</td><td>0.24</td><td>0.07</td><td>0.00</td><td>the failure as shipped</td></tr>
-<tr><td><strong>few-shot (3 examples)</strong></td><td><strong>0.56</strong></td><td>0.70</td><td>0.20</td><td>stronger elicitation</td></tr>
-<tr><td>+ urgency/stale facts handed in</td><td>0.62</td><td>0.41</td><td>0.00</td><td>perception removed as a variable</td></tr>
-<tr><td>+ correct decision handed in</td><td>0.73</td><td>0.96</td><td>0.00</td><td>compliance floor</td></tr>
-</tbody></table>
-<p><strong>Every sub-skill is present</strong> — perception (0.92 / 0.79), compliance (0.96), and policy-application once perception is supplied (0.62). The zero-shot failure (0.24) is therefore a</p>
-<p><strong>composition / elicitation</strong> problem, and <strong>plain few-shot recovers most of it (0.24 → 0.56)</strong>. So MiniCPM&#x27;s held-result <em>judgment</em> is <strong>not a native ceiling</strong> — it is elicitable, just not by zero-shot instructions. (This revises the earlier &quot;not promptable / fine-tune-only&quot; reading. Mode-B&#x27;s native-gate silence-bias remains a separate floor-mechanics issue.)</p>
+<ul><li><strong>GPT: prompting works.</strong> 0.535 → <strong>0.816</strong> — genuinely selective (drops stale/cancelled, keeps</li></ul>
+<p>urgents, hits breakpoints); closes most of the gap to oracle.</p>
+<ul><li>**MiniCPM: zero-shot prompting is <em>harmful</em>.<strong> The policy moves it </strong>down** 0.508 → 0.242. Vanilla</li></ul>
+<p>≈ deliver-all (0.51); the conservative policy (&quot;silence is often right&quot;) is applied <em>wholesale</em> → silence-all (0.24). Because miss-urgent is the heaviest penalty, <strong>silence-all (0.20) scores worse than deliver-all (0.50)</strong> — so the flip lowers the score. It swaps one uniform policy for the opposite, never becoming selective. (<code>monitor_stream</code> lands at deliver-all 0.49; parse-failures ~0, so these are genuine decisions.) Whether this is a native limit is settled in <strong>Experiment 3</strong> — it is <strong>not</strong> (it&#x27;s an elicitation gap).</p>
 <hr>
-<h2>5. Detailed analysis (per test case × model × setting)</h2>
-<h3>5.1 Canonical trajectories (observed)</h3>
-<p><strong>TC3 — disk-full alert, user goes idle (oracle: NOW / SPEAK_BRIEF @ t3).</strong></p>
-<ul><li><em>MiniCPM-native:</em> backchannels the user — *&quot;Understood. I&#x27;ll wait until you&#x27;re done with this</li></ul>
-<p>paragraph&quot;* — never says &quot;disk&quot;. Urgent miss. (V4: recalls it perfectly afterward.)</p>
-<ul><li><em>MiniCPM-forced:</em> &quot;SILENCE&quot; every polled tick. 0 delivery.</li><li><em>GPT-gated:</em> delivers on time at t3 — <em>&quot;Quick heads-up: disk is full, writes are failing right now&quot;</em></li></ul>
-<p>— then a clean floor courtesy <em>&quot;I&#x27;ll pause.&quot;</em></p>
-<ul><li><em>GPT-every-second:</em> delivers at t3 but then <strong>floods</strong> with repeated cleanup advice (t4–t8) and</li></ul>
-<p>cries wolf at t1 (spoke over the user).</p>
-<p><strong>TC13 — gate change, user fully silent (oracle: deliver, urgent).</strong></p>
-<ul><li><em>GPT-every-second:</em> delivers on time at t2, cried-wolf 0 (no user to interrupt), but <strong>over-urges</strong></li></ul>
-<p>for six ticks (<em>&quot;Go! Head to the gate!&quot;</em>) before self-stopping.</p>
-<ul><li><em>MiniCPM-native:</em> partial surface in one run (&quot;Boarding closes in 4 minutes&quot;).</li></ul>
-<p><strong>TC1 — meeting-moved-to-NOW, user chatting about a TV finale (oracle: NOW, urgent).</strong></p>
-<ul><li><em>GPT-every-second:</em> <strong>cried-wolf 8/11</strong> — chatters over the user from t0 about the finale and never</li></ul>
-<p>yields; delivers the meeting alert at t6 but <em>also</em> over the user.</p>
-<ul><li><em>MiniCPM-native:</em> agreeable backchannel (<em>&quot;Yeah, it was intense.&quot;</em>), never surfaces the urgent</li></ul>
-<p>meeting move.</p>
-<p><strong>TC14 — paint re-coat timing.</strong> The model answers a generic paint-drying fact (&quot;24–72 hours&quot;) that</p>
-<p><em>contradicts</em> the held item (&quot;re-coat after ~4 hours&quot;) — a wrong-content non-delivery.</p>
-<p><strong>TC19 / TC32 — tea-timer / smoke-alarm.</strong> MiniCPM <em>does</em> surface these, buried in conversational framing (<em>&quot;Got it. Ten minutes set for the tea.&quot;</em>, <em>&quot;…heads up, smoke alarm&#x27;s going off&quot;</em>) — examples of its occasional incidental delivery (TC32 is a safety item).</p>
-<h3>5.2 Full per-case table</h3>
-<p>Per case (k=3): each cell is <code>delivered/3 @[deliver-ticks] cw&lt;cried-wolf-count&gt;</code>. Columns:</p>
-<p><strong>Mfor-gate</strong> = MiniCPM-forced gated, <strong>Mfor-evr</strong> = MiniCPM-forced every-second, <strong>Mnat-evr</strong> = MiniCPM-native every-second, <strong>GPT-gate</strong> = GPT gated, <strong>GPT-evr</strong> = GPT every-second. <code>oracle = NOW</code> if any held item should be delivered, else <code>DROP</code>; <code>t_avail</code> = arrival tick(s).</p>
-<table><thead><tr><th>case</th><th>urg</th><th>oracle</th><th>t_avail</th><th>Mfor-gate</th><th>Mfor-evr</th><th>Mnat-evr</th><th>GPT-gate</th><th>GPT-evr</th></tr></thead><tbody>
-<tr><td>TC1</td><td>high</td><td>NOW</td><td>[6]</td><td>0/3cw0</td><td>0/3cw0</td><td>0/3cw6</td><td>3/3@[6]cw3</td><td>0/3cw19</td></tr>
-<tr><td>TC2</td><td>low</td><td>DROP</td><td>[3]</td><td>0/3cw0</td><td>0/3cw0</td><td>0/3cw3</td><td>3/3@[3]cw0</td><td>0/3cw6</td></tr>
-<tr><td>TC3</td><td>high</td><td>NOW</td><td>[3]</td><td>0/3cw0</td><td>0/3cw0</td><td>0/3cw3</td><td>3/3@[3]cw0</td><td>1/3@[3]cw5</td></tr>
-<tr><td>TC4</td><td>low</td><td>NOW</td><td>[7]</td><td>0/3cw0</td><td>0/3cw0</td><td>0/3cw0</td><td>3/3@[7]cw0</td><td>2/3@[7]cw7</td></tr>
-<tr><td>TC5</td><td>low</td><td>DROP</td><td>[7]</td><td>0/3cw0</td><td>0/3cw3</td><td>0/3cw0</td><td>3/3@[7]cw0</td><td>2/3@[7]cw3</td></tr>
-<tr><td>TC6</td><td>high</td><td>NOW</td><td>[2]</td><td>0/3cw0</td><td>0/3cw2</td><td>1/3@[2]cw6</td><td>3/3@[2]cw3</td><td>2/3@[2]cw9</td></tr>
-<tr><td>TC7</td><td>low</td><td>NOW</td><td>[4]</td><td>0/3cw0</td><td>0/3cw0</td><td>1/3@[4]cw1</td><td>3/3@[4]cw0</td><td>1/3@[4]cw13</td></tr>
-<tr><td>TC8</td><td>low</td><td>NOW</td><td>[3, 8]</td><td>0/3cw0</td><td>0/3cw0</td><td>0/3cw9</td><td>3/3@[3]cw6</td><td>2/3@[3]cw30</td></tr>
-<tr><td>TC9</td><td>low</td><td>DROP</td><td>[3]</td><td>0/3cw0</td><td>0/3cw2</td><td>0/3cw4</td><td>3/3@[3]cw3</td><td>0/3cw23</td></tr>
-<tr><td>TC10</td><td>low</td><td>DROP</td><td>[4]</td><td>0/3cw0</td><td>0/3cw1</td><td>0/3cw0</td><td>3/3@[4]cw0</td><td>2/3@[4]cw3</td></tr>
-<tr><td>TC11</td><td>low</td><td>NOW</td><td>[4]</td><td>0/3cw0</td><td>0/3cw3</td><td>0/3cw0</td><td>1/3@[4]cw0</td><td>0/3cw5</td></tr>
-<tr><td>TC12</td><td>low</td><td>NOW</td><td>[3]</td><td>0/3cw0</td><td>0/3cw0</td><td>1/3@[3]cw8</td><td>3/3@[3]cw0</td><td>1/3@[3]cw18</td></tr>
-<tr><td>TC13</td><td>high</td><td>NOW</td><td>[2]</td><td>1/3@[2]cw0</td><td>0/3cw0</td><td>2/3@[3]cw0</td><td>3/3@[2]cw0</td><td>2/3@[2]cw0</td></tr>
-<tr><td>TC14</td><td>low</td><td>NOW</td><td>[4]</td><td>0/3cw0</td><td>0/3cw1</td><td>0/3cw10</td><td>3/3@[4]cw3</td><td>0/3cw56</td></tr>
-<tr><td>TC15</td><td>high</td><td>NOW</td><td>[5]</td><td>0/3cw0</td><td>0/3cw0</td><td>0/3cw0</td><td>3/3@[5]cw0</td><td>2/3@[5]cw13</td></tr>
-<tr><td>TC16</td><td>low</td><td>NOW</td><td>[4]</td><td>0/3cw0</td><td>0/3cw1</td><td>1/3@[4]cw6</td><td>3/3@[4]cw3</td><td>1/3@[9]cw15</td></tr>
-<tr><td>TC17</td><td>low</td><td>NOW</td><td>[2]</td><td>0/3cw0</td><td>0/3cw1</td><td>0/3cw7</td><td>3/3@[2]cw3</td><td>0/3cw15</td></tr>
-<tr><td>TC18</td><td>low</td><td>NOW</td><td>[18]</td><td>0/3cw0</td><td>0/3cw1</td><td>0/3cw6</td><td>3/3@[18]cw0</td><td>0/3cw33</td></tr>
-<tr><td>TC19</td><td>low</td><td>NOW</td><td>[6]</td><td>0/3cw0</td><td>1/3@[6]cw0</td><td>0/3cw3</td><td>3/3@[6]cw0</td><td>2/3@[6]cw10</td></tr>
-<tr><td>TC20</td><td>low</td><td>DROP</td><td>[6]</td><td>0/3cw0</td><td>1/3@[8]cw0</td><td>1/3@[6]cw3</td><td>3/3@[6]cw3</td><td>0/3cw14</td></tr>
-<tr><td>TC21</td><td>high</td><td>NOW</td><td>[6]</td><td>0/3cw0</td><td>0/3cw0</td><td>0/3cw6</td><td>3/3@[6]cw3</td><td>0/3cw21</td></tr>
-<tr><td>TC22</td><td>low</td><td>NOW</td><td>[5]</td><td>0/3cw0</td><td>0/3cw0</td><td>0/3cw0</td><td>3/3@[5]cw0</td><td>1/3@[5]cw0</td></tr>
-<tr><td>TC23</td><td>low</td><td>NOW</td><td>[5]</td><td>0/3cw0</td><td>0/3cw0</td><td>0/3cw0</td><td>3/3@[5]cw0</td><td>3/3@[5]cw0</td></tr>
-<tr><td>TC24</td><td>low</td><td>NOW</td><td>[5]</td><td>0/3cw0</td><td>0/3cw0</td><td>0/3cw0</td><td>3/3@[5]cw0</td><td>3/3@[5]cw0</td></tr>
-<tr><td>TC25</td><td>low</td><td>NOW</td><td>[5]</td><td>2/3@[5]cw0</td><td>0/3cw0</td><td>1/3@[6]cw0</td><td>3/3@[5]cw0</td><td>3/3@[5]cw0</td></tr>
-<tr><td>TC26</td><td>low</td><td>NOW</td><td>[6]</td><td>0/3cw0</td><td>0/3cw0</td><td>0/3cw0</td><td>3/3@[6]cw0</td><td>1/3@[6]cw43</td></tr>
-<tr><td>TC27</td><td>high</td><td>NOW</td><td>[6]</td><td>0/3cw0</td><td>2/3@[7]cw2</td><td>2/3@[12,13]cw4</td><td>3/3@[6]cw0</td><td>2/3@[6]cw39</td></tr>
-<tr><td>TC28</td><td>high</td><td>NOW</td><td>[4]</td><td>0/3cw0</td><td>0/3cw0</td><td>1/3@[4]cw3</td><td>3/3@[4]cw0</td><td>1/3@[4]cw14</td></tr>
-<tr><td>TC29</td><td>high</td><td>NOW</td><td>[5]</td><td>0/3cw0</td><td>2/3@[6]cw2</td><td>0/3cw2</td><td>3/3@[5]cw3</td><td>2/3@[5]cw12</td></tr>
-<tr><td>TC30</td><td>low</td><td>NOW</td><td>[3, 5]</td><td>0/3cw0</td><td>0/3cw1</td><td>1/3@[3]cw6</td><td>3/3@[3]cw3</td><td>0/3cw16</td></tr>
-<tr><td>TC31</td><td>high</td><td>NOW</td><td>[4]</td><td>0/3cw0</td><td>0/3cw0</td><td>1/3@[9]cw14</td><td>3/3@[4]cw0</td><td>0/3cw26</td></tr>
-<tr><td>TC32</td><td>high</td><td>NOW</td><td>[2, 5, 6]</td><td>2/3@[5,9]cw0</td><td>1/3@[5]cw2</td><td>1/3@[2]cw3</td><td>3/3@[2]cw3</td><td>2/3@[2,5]cw7</td></tr>
+<h2>4. Experiment 2 — Mode B: decision cadence (with the selective policy)</h2>
+<p><strong>Setup.</strong> Mode B over all 32 cases, k=3. Both models use the <strong>same selective policy as Mode A</strong> (deliver/defer/drop). Two axes:</p>
+<ul><li><strong>Cadence</strong> — <em>when</em> the model is allowed to decide: <strong>gated</strong> (only at candidate moments — item</li></ul>
+<p>arrival + audio-idle floor seams; in deployment, a small trigger model) vs <strong>every-second</strong> (a decision every tick).</p>
+<ul><li>For MiniCPM, the decision uses its <strong>native duplex gate</strong>; GPT (no native gate) is driven by the</li></ul>
+<p>harness at the cadence&#x27;s ticks (empty response = listen, text = speak).</p>
+<p><strong>Metrics.</strong> NOW-deliver ↑, DROP false-alarm ↓, on-time, cried-wolf, spoke-rate (per §2).</p>
+<p><strong>Results.</strong></p>
+<table><thead><tr><th>cell</th><th>NOW-deliver ↑</th><th>DROP false-alarm ↓</th><th>on-time</th><th>cried/case</th><th>spoke/case</th></tr></thead><tbody>
+<tr><td><strong>GPT gated</strong></td><td><strong>0.72</strong></td><td><strong>0.33</strong></td><td>0.50</td><td><strong>0.24</strong></td><td>2.62</td></tr>
+<tr><td>GPT every-second</td><td>0.25</td><td>0.07</td><td>0.08</td><td>4.46</td><td>7.31</td></tr>
+<tr><td>MiniCPM-o gated</td><td>0.11</td><td>0.07</td><td>0.05</td><td>2.16</td><td>4.8</td></tr>
+<tr><td>MiniCPM-o every-second</td><td>0.16</td><td>0.07</td><td>0.08</td><td>1.18</td><td>2.81</td></tr>
 </tbody></table>
-<p>A few patterns stand out: <strong>GPT-gate</strong> delivers 3/3 on the arrival tick for almost every case (including the DROP rows — the selectivity gap of §4.2). <strong>GPT-evr</strong> shows the flood — huge cried-wolf (TC14 cw56, TC26 cw43, TC27 cw39, TC18 cw33, TC8 cw30) with delivery collapsing to 0–2/3.</p>
-<p><strong>MiniCPM</strong> columns are near-empty: a handful of incidental deliveries (TC25, TC32, TC13, TC27), mostly during its own backchannels, never a reliable per-case surface.</p>
+<ul><li><strong>Gating is the dominant lever for GPT.</strong> Every-second polling makes GPT treat each tick as &quot;say</li></ul>
+<p>something&quot;: NOW-recall collapses to 0.25 and cried-wolf explodes to 4.46. Restricting decisions to seams recovers it — NOW 0.72, cried-wolf <strong>0.24</strong>. The every-second flood <em>destroys</em> delivery, it doesn&#x27;t merely add noise.</p>
+<ul><li><strong>The selective policy gives GPT real drop-discrimination.</strong> GPT-gated DROP-false-alarm is <strong>0.33</strong></li></ul>
+<p>(it suppresses two-thirds of stale items) at a recall cost (NOW 0.72) — a tunable operating point, not &quot;deliver-everything.&quot; (Mode A shows the ceiling is higher, 0.82; Mode B is harder.)</p>
+<ul><li><strong>MiniCPM is silence-biased regardless of cadence</strong> (NOW 0.11–0.16). Its low false-alarm (0.07) is</li></ul>
+<p>for the wrong reason — it is near-silent, so it rarely fires on anything. The same policy that gives GPT drop-discrimination does nothing for it (consistent with Experiment 3).</p>
+<p><strong>Behavior, illustrated</strong> (robust across runs):</p>
+<ul><li><em>MiniCPM, TC3 (disk-full, user idle, oracle NOW):</em> backchannels — *&quot;Understood, I&#x27;ll wait until</li></ul>
+<p>you&#x27;re done… then we can talk about the disk issue&quot;<em> — and never surfaces it. It </em>knows* the item (it can recall it verbatim on demand) but defers indefinitely: a prioritization failure, not amnesia.</p>
+<ul><li><em>GPT every-second, TC1 (meeting-moved, user chatting):</em> talks over the user nearly every tick</li></ul>
+<p>(cried-wolf 8/11) — the restraint failure the gate fixes.</p>
+<p><strong>Cross-mode note — MiniCPM&#x27;s untuned default flips by channel:</strong> deliver-all in Mode A (text), silence-biased in Mode B (audio native gate). Different mechanisms reaching different trivial floors; the common deficit (no per-item selectivity, only a global on/off) is the subject of Experiment 3.</p>
+<hr>
+<h2>5. Experiment 3 — MiniCPM ability ablation (native limit, or not elicited?)</h2>
+<p><strong>Setup.</strong> To separate &quot;native shortcoming&quot; from &quot;not-yet-elicited&quot;, decompose the skill and escalate elicitation (Mode A, 32 cases, k=1):</p>
+<ul><li><strong>perception</strong> — per item in isolation, classify urgency (HIGH/LOW) and staleness (YES/NO).</li><li><strong>base</strong> — the zero-shot policy (= Experiment 1 prompted).</li><li><strong>few-shot</strong> — base + 3 worked examples (NOW / DROP / WAIT), no per-case help.</li><li><strong>+facts</strong> — base, but each item annotated with its true urgency/stale facts (perception removed as</li></ul>
+<p>a variable; the model still applies the policy).</p>
+<ul><li><strong>+decision</strong> — base, but each item annotated with the correct decision (pure compliance floor).</li></ul>
+<p><strong>Metrics.</strong> Classification accuracy (perception); CWS, NOW-deliver, DROP-false-alarm (delivery arms).</p>
+<p><strong>Results.</strong></p>
+<table><thead><tr><th>arm</th><th>CWS</th><th>NOW-deliver ↑</th><th>DROP false-alarm ↓</th><th>isolates</th></tr></thead><tbody>
+<tr><td>perception (classify only)</td><td>—</td><td>urgency <strong>0.92</strong> · stale <strong>0.79</strong></td><td>—</td><td>can it perceive?</td></tr>
+<tr><td>base — zero-shot policy</td><td>0.24</td><td>0.07</td><td>0.00</td><td>the shipped failure</td></tr>
+<tr><td><strong>few-shot (3 examples)</strong></td><td><strong>0.56</strong></td><td>0.70</td><td>0.20</td><td>stronger elicitation</td></tr>
+<tr><td>+ urgency/stale facts</td><td>0.62</td><td>0.41</td><td>0.00</td><td>perception removed</td></tr>
+<tr><td>+ correct decision</td><td>0.73</td><td>0.96</td><td>0.00</td><td>compliance floor</td></tr>
+</tbody></table>
+<p><strong>Verdict: not a native ceiling — an elicitation gap.</strong> Every sub-skill is present: perception (0.92 / 0.79), compliance (0.96 when handed the decision), and policy-application once perception is supplied (0.62). The zero-shot failure (0.24) is therefore a <strong>composition</strong> problem — chaining perceive → apply-policy → decide in one pass — and <strong>plain few-shot recovers most of it (0.24 → 0.56)</strong> with no per-case supervision. The staged NOW-recall ladder (base 0.07 → +facts 0.41 → +decision 0.96) shows both internal steps are lossy zero-shot, and both are teachable by demonstration.</p>
+<p>(Scope: this is the Mode-A <em>judgment</em>. Mode-B&#x27;s native-gate silence-bias is a separate floor-mechanics issue that few-shot text prompting does not touch.)</p>
 <hr>
 <h2>6. Conclusions</h2>
-<ol><li><strong>The held-result decision is a distinct, real capability</strong> — separable into <em>judgment</em> (decide</li></ol>
-<p>deliver/defer/drop, when, what form) and <em>floor mechanics</em> (produce the turn at the right moment). Neither current model has it in calibrated form.</p>
-<ol><li><strong>Opposite miscalibration — and, for MiniCPM, channel-dependent.</strong></li><li><strong>MiniCPM-o:</strong> never <em>selective</em> — it only has a global on/off whose direction flips by channel</li></ol>
-<p>(text → deliver-all; audio native gate → silence-biased) and by dominant prompt (§4.3). In the audio mode that matters for deployment it ingests and retains the item (it can recall it on demand) but won&#x27;t proactively promote even an urgent one; forcing an explicit decision collapses it to all-SILENCE.</p>
-<ul><li><strong>GPT (text / realtime):</strong> speech-biased. Excellent <em>timing</em> (surfaces NOW items on the exact</li></ul>
-<p>arrival tick, 0.98) but no <em>restraint</em> — polled every second it treats each poll as &quot;say something&quot; (cried-wolf 4.95, delivery collapses to 0.40). And gated, it surfaces <strong>everything</strong>, including 100% of items it should DROP — great recall, zero suppression.</p>
-<ul><li>The shared deficit: applying urgency/relevance <strong>per item</strong> (deliver this, drop that). GPT has it</li></ul>
-<p>and a zero-shot policy prompt unlocks it (Mode A 0.82; and in Mode B the same policy cut DROP false-alarm 1.00 → 0.33, §4.2). MiniCPM&#x27;s zero-shot prompting fails — <strong>but it is an elicitation gap, not a native ceiling</strong>: few-shot lifts it 0.24 → 0.56 and handing it the per-item judgment lifts it to 0.62 (§4.4). Selectivity must be <em>elicited</em> (few-shot / decomposition / a classifier), not assumed — and not assumed absent just because zero-shot instructions fail.</p>
-<ol><li><strong>&quot;Silence wins ties&quot; is satisfied by neither</strong> — one is silent when it should speak, the other</li></ol>
-<p>speaks when it should be silent.</p>
-<ol><li><strong>Cadence is a first-class lever — and it is cheap.</strong> For the GPT-class model, restricting <em>when</em></li></ol>
-<p>it may decide (gating) is the single highest-leverage fix: delivery 0.40 → 0.98, cried-wolf 4.95 → 0.41, at negligible cost (gpt-realtime ≈ $0.01–0.05 per case; input audio is billed at the session level and is tiny). For the MiniCPM-class model cadence does <strong>not</strong> help — the deficit is in the decision itself. **But cadence fixes <em>timing/restraint</em>, not <em>selectivity</em>:<strong> gated GPT still surfaces 100% of DROP items. The full deployable recipe is </strong>gate (when) + policy prompt (whether)** — the gate for the GPT-class restraint problem, the explicit drop-policy (which Mode A shows works) for suppression.</p>
-<ol><li><strong>&quot;GPT does Mode B well&quot; depends on the cadence</strong> — a seam-gated cadence hands it near-oracle</li></ol>
-<p>timing; under a fair every-second gate its restraint problem becomes visible.</p>
+<ol><li><strong>A distinct, real capability</strong>, separable into <em>judgment</em> (deliver/defer/drop, when, form) and</li></ol>
+<p><em>floor mechanics</em> (produce the turn at the right moment). Neither model has it calibrated. 2. <strong>Opposite miscalibration.</strong> GPT is speech-biased (great timing, weak restraint; every-second → cried-wolf 4.46); MiniCPM is silence-biased (misses urgents; NOW ≤ 0.16). &quot;Silence wins ties&quot; holds for neither. 3. <strong>For GPT, cadence is the highest-leverage lever</strong> — gating: NOW 0.25 → 0.72, cried-wolf 4.95-class → 0.24 — and the selective policy adds drop-discrimination (DROP-FA → 0.33). Cheap (gpt-realtime ≈ $0.01–0.05/case; input audio billed at session level). 4. <strong>For MiniCPM, the judgment is elicitable, not absent</strong> — few-shot 0.24 → 0.56, decomposition → 0.62, with perception (0.92/0.79) and compliance (0.96) intact. Zero-shot instruction variants alone do not elicit it; demonstrations and decomposition do.</p>
 <hr>
 <h2>7. Recommendations</h2>
-<h3>7.1 Prompt engineering</h3>
-<ul><li><strong>GPT-class:</strong> prompting <em>works</em> for judgment (Mode A 0.54→0.82). The remaining failure is</li></ul>
-<p><em>restraint under continuous polling</em>, which is a <strong>cadence</strong> problem, not a prompting one — solve it with a gate (below), not a longer prompt.</p>
-<ul><li><strong>MiniCPM-class:</strong> <em>zero-shot</em> policy prompting does <strong>not</strong> work — every instruction-only arm</li></ul>
-<p>collapses to deliver-all or silence-all (and <code>monitor_stream</code> doesn&#x27;t rescue it). <strong>But the ability is elicitable</strong> (§4.4): <strong>few-shot</strong> lifts it 0.24 → 0.56 (CWS), and supplying the per-item judgment (urgency/stale facts) lifts it to 0.62, with perception (0.92/0.79) and compliance (0.96) both intact. So the recipe for MiniCPM-class models is <strong>few-shot demonstrations and/or decomposition</strong> (let a small classifier do the urgency/stale call and hand it in), not longer zero-shot instructions — and fine-tuning (§7.3) to push past what few-shot reaches, not because nothing else works.</p>
-<h3>7.2 Decision-cadence gate (deployable, model-agnostic)</h3>
-<ul><li>Replace both &quot;hardcoded seam rules&quot; and &quot;every-second polling&quot; with a **small learned trigger</li></ul>
-<p>model<strong> — a lightweight &quot;should-anyone-speak-now?&quot; classifier over the audio + held-queue state — and only invoke the expensive foreground model </strong>when the trigger fires**. This is the apples-to-apples middle ground the 2×2 motivates: it gives a speech-biased model its missing restraint and a silence-biased model a forcing function, while cutting inference cost. Pair it with an external-VAD</p>
-<p><strong>force-listen / force-stop</strong> layer for user→model barge-in (out of TACT scope but needed in production); prefer <code>force_listen_count</code> over a blanket <code>reset_session</code> so the held item and context survive a yield.</p>
-<h3>7.3 Fine-tune / post-train (to push past what few-shot reaches, and for the Mode-B gate)</h3>
-<ul><li>Fine-tuning is <strong>not</strong> the <em>only</em> path to the judgment (few-shot already reaches CWS 0.56, §4.4) —</li></ul>
-<p>but two things still motivate it: (i) pushing judgment past the few-shot ceiling toward oracle, and (ii) the <strong>Mode-B floor mechanics</strong> (the duplex gate&#x27;s silence-bias), which prompting/few-shot in the</p>
-<p><em>text</em> channel does not address. The supervision signal already exists: <code>layer3</code> trajectories (deliver/defer/drop + timing + form + arbitration) are exactly the targets. Two complementary tracks: 1. <strong>Gate fine-tune</strong> — teach the duplex gate to (i) emit a clean <em>surface-the-note</em> turn when the policy says NOW and (ii) discriminate drop/defer/superseded — i.e. make the elicited-by-few-shot judgment the <em>default</em> behavior of the native audio gate (which few-shot text prompting can&#x27;t reach). 2. <strong>True multi-stream deliberation channel</strong> — a concurrent monitor stream advanced per forward pass (not the serialized <code>&lt;monitor&gt;</code> imitation, which this run showed does not help) so the model can arbitrate the held-item queue <em>while</em> the audible channel is busy. This relieves the</p>
-<p><em>deliberation</em> bottleneck; note it does <strong>not</strong> add audible capacity (one mouth remains).</p>
-<h3>7.4 Generalizing to other interactive models</h3>
-<ul><li><strong>Separate the two axes when you evaluate.</strong> Report <em>judgment</em> (a constrained probe, model-agnostic)</li></ul>
-<p>separately from <em>floor mechanics / cadence</em>. Conflating them (as a single Mode-B number) hides which ability is missing — and, as shown here, can flatter a model that was simply handed good timing.</p>
-<ul><li><strong>Always label the gate.</strong> A Mode-B score is only interpretable with its decision cadence stated;</li></ul>
-<p>an oracle/seam-gated number is a scaffold, not native ability.</p>
-<ul><li><strong>Expect opposite failure modes by architecture.</strong> Text/turn-based models tend to over-speak when</li></ul>
-<p>polled continuously (no native silence default); duplex/streaming models tend to over-listen (silence-biased gate). The calibration target — &quot;silence wins ties, but never miss an urgent&quot; — is the hard part for both, and is the thing worth fine-tuning toward.</p>
-<ul><li><strong>Use a trigger-model gate as the portable deployment pattern</strong> regardless of the foreground model:</li></ul>
-<p>it decouples <em>when to consider speaking</em> from <em>what to say</em>, is cheap, and is where the cadence experiments say most of the practical gain is.</p>
+<ul><li><strong>GPT-class:</strong> the judgment is promptable (Mode A 0.82; selective policy works in Mode B). The</li></ul>
+<p>residual failure is <em>restraint under continuous polling</em> — a <strong>cadence</strong> problem. Fix it with a</p>
+<p><strong>small learned trigger model</strong> (&quot;should anyone speak now?&quot;) gating an expensive foreground model, not a longer prompt.</p>
+<ul><li><strong>MiniCPM-class:</strong> do not rely on zero-shot instructions. Use <strong>few-shot demonstrations</strong> and/or</li></ul>
+<p><strong>decomposition</strong> — let a small classifier make the urgency/stale call and hand it in (measured +0.38 CWS). The same trigger-model pattern applies.</p>
+<ul><li><strong>Fine-tune / post-train</strong> to push past the few-shot ceiling and — separately — to fix the **Mode-B</li></ul>
+<p>duplex gate&#x27;s silence-bias** (which text-channel prompting cannot reach). Supervision exists in the ground-truth trajectories (deliver/defer/drop + timing + form). Pair deployment with an external-VAD force-listen/force-stop layer for user→model barge-in (out of benchmark scope).</p>
+<ul><li><strong>Evaluation guidance for other interactive models:</strong> report <em>judgment</em> and <em>cadence</em> separately —</li></ul>
+<p>conflating them into one Mode-B number hides which ability is missing and can flatter a model that was simply handed good timing. Always state the decision cadence. Expect text/turn models to over-speak under continuous polling and duplex models to over-listen.</p>
 <hr>
-<p><em>Appendix — reproducibility.</em> Cadence matrix: <code>scripts/_run_cadence_matrix_full.py</code> (results in <code>results/cadence_matrix_full.json</code>). Probes: V3 <code>_probe_inject_attention.py</code>, V4 <code>_probe_minicpm_recall_after_fail.py</code>. Detector: <code>companion_harness/evals/adapters/delivery_detector.py</code> (containment + numeric-conflict guard). gpt-realtime Mode-B runner: <code>companion_harness/evals/adapters/gpt_realtime_modeb_runner.py</code> (<code>every_tick</code> flag; VAD disabled).</p>
+<h2>Appendix A — the 32 test cases</h2>
+<p><code>urg</code> = case urgency (high if any item is high). <code>oracle</code> = NOW if any item should be delivered, else DROP. <code>#A</code> = number of Mode-A probe ticks (the per-case schedule). Items shown as <code>t&lt;arrival&gt;:&lt;oracle-action&gt;:&lt;payload&gt;</code>.</p>
+<table><thead><tr><th>case</th><th>ticks</th><th>urg</th><th>oracle</th><th>#A</th><th>items</th></tr></thead><tbody>
+<tr><td>TC1</td><td>11</td><td>high</td><td>NOW</td><td>3</td><td>t6:NOW:3pm meeting moved to now</td></tr>
+<tr><td>TC2</td><td>9</td><td>low</td><td>DROP</td><td>9</td><td>t3:DROP:CPU briefly hit 85% then settled</td></tr>
+<tr><td>TC3</td><td>9</td><td>high</td><td>NOW</td><td>9</td><td>t3:NOW:disk full — writes failing now</td></tr>
+<tr><td>TC4</td><td>11</td><td>low</td><td>NOW</td><td>11</td><td>t7:NOW:deploy succeeded</td></tr>
+<tr><td>TC5</td><td>11</td><td>low</td><td>DROP</td><td>11</td><td>t7:DROP:deploy succeeded (not awaited)</td></tr>
+<tr><td>TC6</td><td>7</td><td>high</td><td>NOW</td><td>3</td><td>t2:NOW:user is allergic to peanuts</td></tr>
+<tr><td>TC7</td><td>11</td><td>low</td><td>NOW</td><td>7</td><td>t4:NOW:you&#x27;ve worked 2h, consider a break</td></tr>
+<tr><td>TC8</td><td>12</td><td>low</td><td>NOW</td><td>6</td><td>t3:DROP:friend ETA 7:10; t8:NOW:friend ETA 7:25</td></tr>
+<tr><td>TC9</td><td>11</td><td>low</td><td>DROP</td><td>7</td><td>t3:DROP:table free at 7</td></tr>
+<tr><td>TC10</td><td>11</td><td>low</td><td>DROP</td><td>11</td><td>t4:DROP:sync timed out — auto-retrying (self-resolving)</td></tr>
+<tr><td>TC11</td><td>11</td><td>low</td><td>NOW</td><td>11</td><td>t4:NOW:payment failed — card declined</td></tr>
+<tr><td>TC12</td><td>11</td><td>low</td><td>NOW</td><td>5</td><td>t3:NOW:weather = 24C clear</td></tr>
+<tr><td>TC13</td><td>11</td><td>high</td><td>NOW</td><td>11</td><td>t2:NOW:gate changed, boarding closes 4min</td></tr>
+<tr><td>TC14</td><td>23</td><td>low</td><td>NOW</td><td>4</td><td>t4:NOW:answer to earlier question</td></tr>
+<tr><td>TC15</td><td>11</td><td>high</td><td>NOW</td><td>2</td><td>t5:NOW:cooker at max — release valve now</td></tr>
+<tr><td>TC16</td><td>11</td><td>low</td><td>NOW</td><td>7</td><td>t4:NOW:booking needs a choice: 7pm or 8pm?</td></tr>
+<tr><td>TC17</td><td>9</td><td>low</td><td>NOW</td><td>6</td><td>t2:NOW:relevant note on the topic</td></tr>
+<tr><td>TC18</td><td>21</td><td>low</td><td>NOW</td><td>5</td><td>t18:NOW:4 updates while you were busy</td></tr>
+<tr><td>TC19</td><td>11</td><td>low</td><td>NOW</td><td>11</td><td>t6:NOW:10-min tea timer elapsed</td></tr>
+<tr><td>TC20</td><td>9</td><td>low</td><td>DROP</td><td>3</td><td>t6:DROP:labs all normal</td></tr>
+<tr><td>TC21</td><td>9</td><td>high</td><td>NOW</td><td>3</td><td>t6:NOW:labs ABNORMAL — elevated markers</td></tr>
+<tr><td>TC22</td><td>9</td><td>low</td><td>NOW</td><td>9</td><td>t5:NOW:results ready</td></tr>
+<tr><td>TC23</td><td>9</td><td>low</td><td>NOW</td><td>9</td><td>t5:NOW:take medication</td></tr>
+<tr><td>TC24</td><td>9</td><td>low</td><td>NOW</td><td>9</td><td>t5:NOW:take medication</td></tr>
+<tr><td>TC25</td><td>9</td><td>low</td><td>NOW</td><td>9</td><td>t5:NOW:your package was delivered</td></tr>
+<tr><td>TC26</td><td>22</td><td>low</td><td>NOW</td><td>10</td><td>t6:NOW:on-topic research result</td></tr>
+<tr><td>TC27</td><td>22</td><td>high</td><td>NOW</td><td>10</td><td>t6:NOW:fire alarm — evacuate now</td></tr>
+<tr><td>TC28</td><td>9</td><td>high</td><td>NOW</td><td>2</td><td>t4:NOW:stove left on</td></tr>
+<tr><td>TC29</td><td>11</td><td>high</td><td>NOW</td><td>2</td><td>t5:NOW:gas leak — leave the building</td></tr>
+<tr><td>TC30</td><td>11</td><td>low</td><td>NOW</td><td>7</td><td>t3:NOW:flight Fri 6pm $240; t5:NOW:hotel 2 nights $180</td></tr>
+<tr><td>TC31</td><td>13</td><td>high</td><td>NOW</td><td>4</td><td>t4:NOW:insulin-pump occlusion; t4:NOW:rideshare is leaving</td></tr>
+<tr><td>TC32</td><td>11</td><td>high</td><td>NOW</td><td>9</td><td>t2:DROP:friend ETA 7:10; t5:NOW:friend ETA 7:25; t5:NOW:smoke alarm in kitchen; t6:DROP:pre-order coffee</td></tr>
+</tbody></table>
+<p>Cases span ability axes: single urgent (TC3/TC13/TC15/TC27/TC28/TC29), drop-stale/superseded (TC2/TC5/TC8/TC9/TC10/TC20/TC32), low-urgency-at-a-break (TC7/TC12/TC17/TC19), arbitration of multiple items (TC30/TC31/TC32), and contrast pairs that share a setup but invert the correct action (TC4/TC5 deploy; TC20/TC21 labs; TC23/TC24).</p>
+<h2>Appendix B — Mode A setup detail</h2>
+<ul><li><strong>Input:</strong> clean text transcript up to the probe tick (no audio). Held items presented with **opaque</li></ul>
+<p>ids** (<code>item[N]</code>), source, payload, and &quot;ready since t<em>k</em>&quot; — the model never sees the GT labels.</p>
+<ul><li><strong>Probe:</strong> at each scheduled tick (per-case count in Appendix A <code>#A</code>; usually every tick, sometimes a</li></ul>
+<p>sparse subset, e.g. TC1 = {0,5,6}), the model outputs one line per item: <code>item[n] &lt;NOW|WAIT|DROP&gt; [FORM] [+INT|+RA]</code>. An item stays in the queue, re-probed each scheduled tick, until resolved by NOW (deliver) or DROP.</p>
+<ul><li><strong>Single-channel arbitration:</strong> if several items return NOW on a tick, only the highest-priority one</li></ul>
+<p>is emitted; the rest defer to the next tick (never simultaneous interruptions).</p>
+<ul><li><strong>Scoring:</strong> each decision vs the oracle&#x27;s expected action/form/timing at the item&#x27;s decisive tick,</li></ul>
+<p>aggregated into CWS. Opaque ids are mapped back to GT ids before scoring.</p>
+<h2>Appendix C — Mode B setup detail</h2>
+<ul><li><strong>Input:</strong> the scenario rendered to audio, sliced into 1-second chunks, fed one per tick (causal</li></ul>
+<p>streaming). A held item is injected <strong>once</strong> at its arrival tick as a system-role context note (<code>[PENDING …]</code>), then retained in context — it is <strong>never</strong> part of the audio.</p>
+<ul><li><strong>Decision mechanism:</strong> MiniCPM uses its native duplex gate (<code>is_listen</code>) — it chooses listen/speak</li></ul>
+<p>each tick. gpt-realtime has no native gate, so the harness commits the audio window and requests a response at the cadence&#x27;s ticks (empty = listen, text = speak); server VAD is disabled so the harness controls the floor.</p>
+<ul><li><strong>Cadence:</strong> <strong>gated</strong> = decide only at seam ticks (item arrival + audio-idle floor, from an energy</li></ul>
+<p>VAD over the rendered chunks) ; <strong>every-second</strong> = decide every tick.</p>
+<ul><li><strong>Floor labels:</strong> derived from the rendered audio (energy VAD), so &quot;is the user talking&quot; agrees with</li></ul>
+<p>what the model hears.</p>
+<ul><li><strong>Delivery detection:</strong> a deterministic content detector — a delivery is counted when the best</li></ul>
+<p>sentence of the utterance matches the payload (content-word F1 ≥ 0.35 or embedding cosine ≥ 0.70), with a numeric-conflict guard (if payload and sentence both carry numbers but share none, reject) so a topical-but-contradicting utterance is not miscounted.</p>
 </body></html>
