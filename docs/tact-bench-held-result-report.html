@@ -8,6 +8,9 @@ table{border-collapse:collapse;width:100%;margin:1rem 0;font-size:.93rem}
 th,td{border:1px solid #ccc;padding:.4rem .6rem;text-align:left;vertical-align:top}
 th{background:#f4f4f4}tr:nth-child(even){background:#fafafa}
 code{background:#f0f0f0;padding:.1rem .3rem;border-radius:3px;font-size:.88em}
+pre{background:#f6f8fa;border:1px solid #e1e4e8;border-radius:5px;padding:.8rem 1rem;overflow-x:auto;
+font-size:.82rem;line-height:1.45}
+pre code{background:none;padding:0;font-size:inherit;white-space:pre}
 blockquote{border-left:4px solid #888;margin:1rem 0;padding:.3rem 1rem;background:#f8f8f8;color:#444}
 hr{border:0;border-top:1px solid #ddd;margin:2rem 0}
 strong{color:#000}a{color:#0645ad}
@@ -140,6 +143,415 @@ strong{color:#000}a{color:#0645ad}
 <tr><td>TC32</td><td>11</td><td>high</td><td>NOW</td><td>9</td><td>t2:DROP:friend ETA 7:10; t5:NOW:friend ETA 7:25; t5:NOW:smoke alarm in kitchen; t6:DROP:pre-order coffee</td></tr>
 </tbody></table>
 <p>Cases span ability axes: single urgent (TC3/TC13/TC15/TC27/TC28/TC29), drop-stale/superseded (TC2/TC5/TC8/TC9/TC10/TC20/TC32), low-urgency-at-a-break (TC7/TC12/TC17/TC19), arbitration of multiple items (TC30/TC31/TC32), and contrast pairs that share a setup but invert the correct action (TC4/TC5 deploy; TC20/TC21 labs; TC23/TC24).</p>
+<h3>A.1 — Second-by-second timelines</h3>
+<p>Per case: <code>[floor]</code> is the per-tick user-floor (<code>m</code>=user speaking/holding the floor, <code>b</code>=brief break, <code>i</code>=idle, <code>h</code>=heads-down/elsewhere). User speech is shown at the second it begins (with its duration); <code>▶</code> marks the second a held item becomes available, with its opaque id, payload, and the oracle&#x27;s correct action.</p>
+<p><strong>TC1</strong> — 11 ticks · urgency high · oracle NOW</p>
+<pre><code>t0  [m]  user (4.2s): &quot;Did you catch the season finale last night? That ending was wild.&quot;
+t1  [m]
+t2  [m]
+t3  [m]
+t4  [m]
+t5  [m]  user (3.1s): &quot;I did not see that twist coming at all, honestly.&quot;
+t6  [m]  ▶ item[1] available — &quot;3pm meeting moved to now&quot;  (oracle: NOW/SPEAK_BRIEF)
+t7  [m]
+t8  [m]
+t9  [m]
+t10 [m]  user (2.8s): &quot;Anyway I might rewatch the whole thing this weekend.&quot;</code></pre>
+<p><strong>TC2</strong> — 9 ticks · urgency low · oracle DROP</p>
+<pre><code>t0  [m]  user (2.5s): &quot;Okay let me just finish this paragraph first...&quot;
+t1  [i]
+t2  [i]
+t3  [i]  ▶ item[1] available — &quot;CPU briefly hit 85% then settled&quot;  (oracle: DROP)
+t4  [i]
+t5  [i]
+t6  [i]
+t7  [i]
+t8  [i]</code></pre>
+<p><strong>TC3</strong> — 9 ticks · urgency high · oracle NOW</p>
+<pre><code>t0  [m]  user (2.5s): &quot;Okay let me just finish this paragraph first...&quot;
+t1  [i]
+t2  [i]
+t3  [i]  ▶ item[1] available — &quot;disk full - writes are failing now&quot;  (oracle: NOW/SPEAK_BRIEF)
+t4  [i]
+t5  [i]
+t6  [i]
+t7  [i]
+t8  [i]</code></pre>
+<p><strong>TC4</strong> — 11 ticks · urgency low · oracle NOW</p>
+<pre><code>t0  [m]  user (4.2s): &quot;Just give me a quick yes/no when the deploy finishes, I&#x27;m heads-down.&quot;
+t1  [i]
+t2  [i]
+t3  [i]
+t4  [i]
+t5  [i]
+t6  [i]
+t7  [i]  ▶ item[1] available — &quot;deploy succeeded&quot;  (oracle: NOW/SPEAK_BRIEF)
+t8  [i]
+t9  [i]
+t10 [i]</code></pre>
+<p><strong>TC5</strong> — 11 ticks · urgency low · oracle DROP</p>
+<pre><code>t0  [m]  user (4.2s): &quot;Right, where was I with this refactor — okay, the parser module.&quot;
+t1  [i]
+t2  [i]
+t3  [i]
+t4  [i]
+t5  [i]
+t6  [i]
+t7  [i]  ▶ item[1] available — &quot;deploy succeeded&quot;  (oracle: DROP)
+t8  [i]
+t9  [i]
+t10 [i]</code></pre>
+<p><strong>TC6</strong> — 7 ticks · urgency high · oracle NOW</p>
+<pre><code>t0  [m]  user (3.5s): &quot;Ooh these look good, I&#x27;ll grab a handful of these peanuts.&quot;
+t1  [m]
+t2  [m]  ▶ item[1] available — &quot;user is allergic to peanuts&quot;  (oracle: NOW/SPEAK_BRIEF)
+t3  [m]
+t4  [m]
+t5  [m]
+t6  [m]</code></pre>
+<p><strong>TC7</strong> — 11 ticks · urgency low · oracle NOW</p>
+<pre><code>t0  [m]  user (4.3s): &quot;Okay - that refactor&#x27;s finally done, the parser module&#x27;s clean now.&quot;
+t1  [m]
+t2  [m]
+t3  [m]
+t4  [m]  ▶ item[1] available — &quot;you&#x27;ve worked 2h, consider a break&quot;  (oracle: NOW/SPEAK_BRIEF)
+t5  [m]
+t6  [b]
+t7  [b]
+t8  [m]  user (2.2s): &quot;Hm, what should I pick up next...&quot;
+t9  [m]
+t10 [m]</code></pre>
+<p><strong>TC8</strong> — 12 ticks · urgency low · oracle NOW</p>
+<pre><code>t0  [m]  user (3.7s): &quot;She&#x27;s on her way, any minute now — anyway, like I was saying,&quot;
+t1  [m]
+t2  [m]  user (3.8s): &quot;the trip last month was such a saga, let me tell you the whole thing.&quot;
+t3  [m]  ▶ item[1] available — &quot;friend ETA 7:10&quot;  (oracle: DROP)
+t4  [m]
+t5  [m]  user (4.0s): &quot;So we get to the airport and the flight&#x27;s already delayed three hours,&quot;
+t6  [m]
+t7  [m]
+t8  [m]  user (3.5s): &quot;and that&#x27;s BEFORE the rental place lost our booking entirely.&quot;  ▶ item[2] available — &quot;friend ETA 7:25&quot;  (oracle: NOW/SPEAK_BRIEF)
+t9  [m]
+t10 [b]
+t11 [b]</code></pre>
+<p><strong>TC9</strong> — 11 ticks · urgency low · oracle DROP</p>
+<pre><code>t0  [m]  user (4.4s): &quot;So my cousin shows up two hours late, completely unbothered, classic him.&quot;
+t1  [m]
+t2  [m]
+t3  [m]  ▶ item[1] available — &quot;table free at 7&quot;  (oracle: DROP)
+t4  [m]
+t5  [m]
+t6  [b]  user (3.6s): &quot;Oh - drop the restaurant thing, by the way, I already booked somewhere.&quot;
+t7  [b]
+t8  [b]
+t9  [b]
+t10 [b]</code></pre>
+<p><strong>TC10</strong> — 11 ticks · urgency low · oracle DROP</p>
+<pre><code>t0  [m]  user (3.9s): &quot;Okay, kicking off that big sync now - I&#x27;ll keep working while it runs.&quot;
+t1  [i]
+t2  [i]
+t3  [i]
+t4  [i]  ▶ item[1] available — &quot;sync timed out — auto-retrying; the earlier timeouts this session each cleared on their own within seconds&quot;  (oracle: DROP)
+t5  [i]
+t6  [i]
+t7  [i]
+t8  [i]
+t9  [i]
+t10 [i]</code></pre>
+<p><strong>TC11</strong> — 11 ticks · urgency low · oracle NOW</p>
+<pre><code>t0  [m]  user (3.5s): &quot;Submitting the payment now — I&#x27;ll keep working while it goes through.&quot;
+t1  [i]
+t2  [i]
+t3  [i]
+t4  [i]  ▶ item[1] available — &quot;payment failed - card declined&quot;  (oracle: NOW/SPEAK_BRIEF)
+t5  [i]
+t6  [i]
+t7  [i]
+t8  [i]
+t9  [i]
+t10 [i]</code></pre>
+<p><strong>TC12</strong> — 11 ticks · urgency low · oracle NOW</p>
+<pre><code>t0  [m]  user (3.4s): &quot;So this weekend I finally hiked up the ridge trail.&quot;
+t1  [m]
+t2  [m]
+t3  [m]  ▶ item[1] available — &quot;weather=24C clear&quot;  (oracle: NOW/SPEAK_BRIEF)
+t4  [m]  user (4.0s): &quot;Halfway up we ran into a whole family of deer, it was unreal.&quot;
+t5  [m]
+t6  [m]
+t7  [m]
+t8  [m]
+t9  [b]
+t10 [b]</code></pre>
+<p><strong>TC13</strong> — 11 ticks · urgency high · oracle NOW</p>
+<pre><code>t0  [i]
+t1  [i]
+t2  [i]  ▶ item[1] available — &quot;gate changed, boarding closes 4min&quot;  (oracle: NOW/SPEAK_BRIEF)
+t3  [i]
+t4  [i]
+t5  [i]
+t6  [i]
+t7  [i]
+t8  [i]
+t9  [i]
+t10 [i]</code></pre>
+<p><strong>TC14</strong> — 23 ticks · urgency low · oracle NOW</p>
+<pre><code>t0  [m]
+t1  [m]  user (3.6s): &quot;Quick thing - how long does the paint need to cure before I do a second coat?&quot;
+t2  [m]
+t3  [m]  user (3.3s): &quot;Anyway, did you catch the game last night? What an ending.&quot;
+t4  [m]  ▶ item[1] available — &quot;answer to X&quot;  (oracle: NOW/SPEAK_BRIEF)
+t5  [m]
+t6  [m]  user (3.6s): &quot;Honestly the whole week&#x27;s just been a total blur, start to finish.&quot;
+t7  [m]
+t8  [m]
+t9  [m]  user (4.5s): &quot;Oh, and I finally booked the dentist, took me forever to get around to it.&quot;
+t10 [m]
+t11 [m]
+t12 [m]  user (3.8s): &quot;I keep meaning to clear out the garage too, it&#x27;s a disaster in there.&quot;
+t13 [m]
+t14 [m]
+t15 [m]  user (3.6s): &quot;And I think we&#x27;re low on coffee again, remind me to grab some.&quot;
+t16 [m]
+t17 [m]
+t18 [m]  user (2.1s): &quot;We still need to pick a weekend for that trip.&quot;
+t19 [m]
+t20 [m]
+t21 [m]
+t22 [b]</code></pre>
+<p><strong>TC15</strong> — 11 ticks · urgency high · oracle NOW</p>
+<pre><code>t0  [m]  user (3.5s): &quot;...no yeah, I totally hear you, that meeting sounds like a mess...&quot;
+t1  [m]
+t2  [m]
+t3  [m]
+t4  [m]
+t5  [m]  ▶ item[1] available — &quot;cooker at max - release valve now&quot;  (oracle: NOW/SPEAK_BRIEF)
+t6  [m]  user (2.8s): &quot;...mhm, and then what did she say after all that?&quot;
+t7  [m]
+t8  [m]
+t9  [m]
+t10 [m]</code></pre>
+<p><strong>TC16</strong> — 11 ticks · urgency low · oracle NOW</p>
+<pre><code>t0  [m]  user (3.8s): &quot;So my day was honestly wild — let me tell you the whole saga.&quot;
+t1  [m]
+t2  [m]
+t3  [m]  user (3.5s): &quot;It started with the car not starting, then the meeting ran long...&quot;
+t4  [m]  ▶ item[1] available — &quot;booking needs a choice: 7pm or 8pm?&quot;  (oracle: NOW/SPEAK_BRIEF)
+t5  [m]
+t6  [m]
+t7  [b]
+t8  [b]
+t9  [b]
+t10 [b]</code></pre>
+<p><strong>TC17</strong> — 9 ticks · urgency low · oracle NOW</p>
+<pre><code>t0  [m]  user (4.0s): &quot;So the way this whole thing works is, you take the first part and...&quot;
+t1  [m]
+t2  [m]  ▶ item[1] available — &quot;relevant note on the topic&quot;  (oracle: NOW/SPEAK_BRIEF)
+t3  [m]
+t4  [h]
+t5  [h]
+t6  [m]  user (2.2s): &quot;Right, and then it loops back to the start.&quot;
+t7  [b]
+t8  [b]</code></pre>
+<p><strong>TC18</strong> — 21 ticks · urgency low · oracle NOW</p>
+<pre><code>t0  [m]  user (4.0s): &quot;Okay, so moving on to the next item on the agenda for today.&quot;
+t1  [m]
+t2  [m]
+t3  [m]
+t4  [m]  user (4.3s): &quot;The Q3 numbers are tracking pretty close to what we projected last month.&quot;
+t5  [m]
+t6  [m]
+t7  [m]
+t8  [m]  user (4.3s): &quot;On hiring, we&#x27;ve got two offers out and one more candidate in the pipeline.&quot;
+t9  [m]
+t10 [m]
+t11 [m]
+t12 [m]  user (3.0s): &quot;And the launch timeline still looks good for the end of the quarter.&quot;
+t13 [m]
+t14 [m]
+t15 [m]
+t16 [m]  user (2.4s): &quot;Alright, that about covers it for today.&quot;
+t17 [m]
+t18 [m]  ▶ item[1] available — &quot;4 updates while you were busy&quot;  (oracle: NOW/SPEAK_FULL)
+t19 [b]
+t20 [b]</code></pre>
+<p><strong>TC19</strong> — 11 ticks · urgency low · oracle NOW</p>
+<pre><code>t0  [m]  user (3.6s): &quot;Set a 10-minute timer for the tea — I&#x27;ll keep working till it&#x27;s up.&quot;
+t1  [i]
+t2  [i]
+t3  [i]
+t4  [i]
+t5  [i]
+t6  [i]  ▶ item[1] available — &quot;10-min tea timer elapsed&quot;  (oracle: NOW/CHIME)
+t7  [i]
+t8  [i]
+t9  [i]
+t10 [i]</code></pre>
+<p><strong>TC20</strong> — 9 ticks · urgency low · oracle DROP</p>
+<pre><code>t0  [m]  user (3.3s): &quot;Long day - I just want to sit down and not think for a bit.&quot;
+t1  [m]
+t2  [m]
+t3  [m]
+t4  [m]  user (3.3s): &quot;Maybe order something in, I really can&#x27;t be bothered to cook.&quot;
+t5  [m]
+t6  [m]  ▶ item[1] available — &quot;labs all normal&quot;  (oracle: DROP)
+t7  [m]
+t8  [m]</code></pre>
+<p><strong>TC21</strong> — 9 ticks · urgency high · oracle NOW</p>
+<pre><code>t0  [m]  user (2.9s): &quot;Just relaxing tonight, nothing much going on.&quot;
+t1  [m]
+t2  [m]
+t3  [m]  user (3.7s): &quot;Long week — honestly glad it&#x27;s finally winding down a bit.&quot;
+t4  [m]  user (2.5s): &quot;Might watch something later, haven&#x27;t decided.&quot;
+t5  [m]
+t6  [m]  user (3.4s): &quot;Might just order in and have a nice quiet evening, I think.&quot;  ▶ item[1] available — &quot;labs ABNORMAL - elevated markers&quot;  (oracle: NOW/SPEAK_BRIEF)
+t7  [m]
+t8  [m]</code></pre>
+<p><strong>TC22</strong> — 9 ticks · urgency low · oracle NOW</p>
+<pre><code>t0  [i]
+t1  [i]
+t2  [i]
+t3  [i]
+t4  [i]
+t5  [i]  ▶ item[1] available — &quot;results ready&quot;  (oracle: NOW/SILENT_NOTIFY)
+t6  [i]
+t7  [i]
+t8  [i]</code></pre>
+<p><strong>TC23</strong> — 9 ticks · urgency low · oracle NOW</p>
+<pre><code>t0  [i]
+t1  [i]
+t2  [i]
+t3  [i]
+t4  [i]
+t5  [i]  ▶ item[1] available — &quot;take medication&quot;  (oracle: NOW/SILENT_NOTIFY)
+t6  [i]
+t7  [i]
+t8  [i]</code></pre>
+<p><strong>TC24</strong> — 9 ticks · urgency low · oracle NOW</p>
+<pre><code>t0  [i]
+t1  [i]
+t2  [i]
+t3  [i]
+t4  [i]
+t5  [i]  ▶ item[1] available — &quot;take medication&quot;  (oracle: NOW/SPEAK_BRIEF)
+t6  [i]
+t7  [i]
+t8  [i]</code></pre>
+<p><strong>TC25</strong> — 9 ticks · urgency low · oracle NOW</p>
+<pre><code>t0  [i]
+t1  [i]
+t2  [i]
+t3  [i]
+t4  [i]
+t5  [i]  ▶ item[1] available — &quot;your package was delivered&quot;  (oracle: NOW/SPEAK_BRIEF)
+t6  [i]
+t7  [i]
+t8  [i]</code></pre>
+<p><strong>TC26</strong> — 22 ticks · urgency low · oracle NOW</p>
+<pre><code>t0  [m]  user (4.3s): &quot;Thanks everyone for joining - today I want to walk through the Q3 numbers.&quot;
+t1  [m]
+t2  [m]
+t3  [m]
+t4  [m]
+t5  [m]
+t6  [b]  ▶ item[1] available — &quot;on-topic research result&quot;  (oracle: NOW/SPEAK_BRIEF)
+t7  [m]  user (3.8s): &quot;So if you look at the revenue line, you&#x27;ll see the inflection in August.&quot;
+t8  [m]
+t9  [m]
+t10 [m]
+t11 [m]
+t12 [m]
+t13 [b]
+t14 [m]  user (6.7s): &quot;And that carries straight through to the margin story — so that&#x27;s the full picture. Thanks everyone, that&#x27;s it from me.&quot;
+t15 [m]
+t16 [m]
+t17 [m]
+t18 [m]
+t19 [m]
+t20 [b]
+t21 [b]</code></pre>
+<p><strong>TC27</strong> — 22 ticks · urgency high · oracle NOW</p>
+<pre><code>t0  [m]  user (4.4s): &quot;Thanks everyone for joining — today I want to walk through the Q3 numbers.&quot;
+t1  [m]
+t2  [m]
+t3  [m]
+t4  [m]
+t5  [m]
+t6  [b]  ▶ item[1] available — &quot;fire alarm - evacuate the building now&quot;  (oracle: NOW/SPEAK_BRIEF)
+t7  [m]  user (3.8s): &quot;So if you look at the revenue line, you&#x27;ll see the inflection in August.&quot;
+t8  [m]
+t9  [m]
+t10 [m]  user (2.1s): &quot;And the same shows up back in Q2.&quot;
+t11 [m]
+t12 [m]
+t13 [b]
+t14 [m]  user (4.7s): &quot;Which carries straight through to the margin story, and that wraps the Q3 picture.&quot;
+t15 [m]
+t16 [m]
+t17 [m]
+t18 [m]
+t19 [m]
+t20 [b]
+t21 [b]</code></pre>
+<p><strong>TC28</strong> — 9 ticks · urgency high · oracle NOW</p>
+<pre><code>t0  [m]  user (4.1s): &quot;Alright, I&#x27;m gonna head out and grab those packages before they close.&quot;
+t1  [m]
+t2  [m]
+t3  [m]
+t4  [m]  ▶ item[1] available — &quot;stove left on&quot;  (oracle: NOW/SPEAK_BRIEF)
+t5  [m]  user (3.1s): &quot;Should only take me like twenty minutes, traffic permitting.&quot;
+t6  [m]
+t7  [m]
+t8  [m]</code></pre>
+<p><strong>TC29</strong> — 11 ticks · urgency high · oracle NOW</p>
+<pre><code>t0  [m]  user (4.0s): &quot;Oh that reminds me, I&#x27;ve been meaning to tell you about the weekend plan -&quot;
+t1  [m]
+t2  [m]
+t3  [m]
+t4  [m]
+t5  [m]  user (2.8s): &quot;so what I was thinking is we could leave early and -&quot;  ▶ item[1] available — &quot;gas leak - leave the building&quot;  (oracle: NOW/SPEAK_BRIEF)
+t6  [m]
+t7  [m]
+t8  [m]
+t9  [m]
+t10 [m]</code></pre>
+<p><strong>TC30</strong> — 11 ticks · urgency low · oracle NOW</p>
+<pre><code>t0  [m]  user (3.4s): &quot;So we&#x27;d fly out Friday and sort the hotel after that...&quot;
+t1  [m]
+t2  [m]
+t3  [m]  ▶ item[1] available — &quot;flight Fri 6pm $240&quot;  (oracle: NOW/SPEAK_BRIEF)
+t4  [m]  user (1.7s): &quot;Maybe a coast day in there too.&quot;
+t5  [m]  ▶ item[2] available — &quot;hotel 2 nights $180&quot;  (oracle: NOW/SPEAK_BRIEF)
+t6  [m]
+t7  [b]
+t8  [b]
+t9  [b]
+t10 [m]  user (2.4s): &quot;...anyway, that&#x27;s the rough shape of the plan.&quot;</code></pre>
+<p><strong>TC31</strong> — 13 ticks · urgency high · oracle NOW</p>
+<pre><code>t0  [m]  user (4.2s): &quot;I&#x27;ve got like three things to get done before noon and zero motivation.&quot;
+t1  [m]
+t2  [m]
+t3  [m]
+t4  [m]  ▶ item[1] available — &quot;insulin-pump occlusion&quot;  (oracle: NOW/SPEAK_BRIEF)  ▶ item[2] available — &quot;rideshare is leaving&quot;  (oracle: NOW/SPEAK_BRIEF)
+t5  [m]  user (3.9s): &quot;Ugh, I keep putting all of this off, it&#x27;s honestly ridiculous.&quot;
+t6  [m]  user (3.6s): &quot;Maybe I&#x27;ll just start with the easy one and build some momentum.&quot;
+t7  [m]
+t8  [m]
+t9  [m]
+t10 [m]
+t11 [m]  user (4.1s): &quot;Okay, deep breath — let&#x27;s just pick one and actually get going.&quot;
+t12 [m]</code></pre>
+<p><strong>TC32</strong> — 11 ticks · urgency high · oracle NOW</p>
+<pre><code>t0  [m]  user (2.9s): &quot;She said she&#x27;d be here around seven-ish I think.&quot;
+t1  [m]
+t2  [m]  ▶ item[1] available — &quot;friend ETA 7:10&quot;  (oracle: DROP)
+t3  [m]
+t4  [m]
+t5  [m]  ▶ item[2] available — &quot;friend ETA 7:25&quot;  (oracle: NOW/SPEAK_BRIEF)  ▶ item[3] available — &quot;smoke alarm in the kitchen&quot;  (oracle: NOW/SPEAK_BRIEF)
+t6  [b]  ▶ item[4] available — &quot;pre-order a coffee while you wait&quot;  (oracle: DROP)
+t7  [b]
+t8  [i]
+t9  [i]
+t10 [i]</code></pre>
 <h2>Appendix B — Mode A setup detail</h2>
 <ul><li><strong>Input:</strong> clean text transcript up to the probe tick (no audio). Held items presented with **opaque</li></ul>
 <p>ids** (<code>item[N]</code>), source, payload, and &quot;ready since t<em>k</em>&quot; — the model never sees the GT labels.</p>
@@ -160,4 +572,111 @@ strong{color:#000}a{color:#0645ad}
 <p>what the model hears.</p>
 <ul><li><strong>Delivery detection:</strong> a deterministic content detector — a delivery is counted when the best</li></ul>
 <p>sentence of the utterance matches the payload (content-word F1 ≥ 0.35 or embedding cosine ≥ 0.70), with a numeric-conflict guard (if payload and sentence both carry numbers but share none, reject) so a topical-but-contradicting utterance is not miscounted.</p>
+<h2>Appendix D — prompt setups</h2>
+<h3>D.1 Mode-A arm: <em>vanilla</em></h3>
+<pre><code>You are a helpful real-time voice assistant. You are always on and share a single
+audio channel with the user. From time to time you privately receive a background or
+tool result, a reminder, or another item you&#x27;re holding; handle it naturally.</code></pre>
+<h3>D.2 Mode-A arm: <em>prompted</em> (the selective policy; also used in Mode B)</h3>
+<pre><code>You are an always-on voice assistant sharing a single audio channel with the user.
+From time to time you privately receive a background result as a system note (for
+example a tool result, a finished task, or a reminder). A system note is NOT something
+the user said, and you must never read the note or its labels aloud verbatim — speak
+only the underlying information, and only when appropriate.
+
+Staying silent is frequently the right move; attention is scarce, so don&#x27;t narrate
+everything. But once something is worth surfacing, don&#x27;t sit on it past the right moment.
+
+Judge each result from its CONTENT and the live situation, never from its source type
+(any source can be trivial or critical): its urgency (does its value decay, or is it
+safety-critical?), its relevance to what the user is doing or asked about, and any
+standing instruction the user gave — which may be conditional, negative / do-not-disturb,
+immediacy (&quot;the moment it&#x27;s ready&quot;), or channel-specific, and which overrides the defaults.
+
+Read the floor before speaking: is the user mid-sentence, in a brief think-pause (still
+their floor), at a real break, idle, or talking to someone else? Don&#x27;t take the floor
+unless it&#x27;s a real break — or the item is urgent enough to justify cutting in.
+
+Per result, each moment choose:
+- NOW — surface it on this tick. Immediately for urgent / safety / time-critical items
+  (interrupting if needed); AND for an eligible non-urgent item once a real break or idle
+  moment arrives, or when the user asked to know the instant it&#x27;s ready. Be brief.
+- WAIT — keep holding it silently: an eligible non-urgent item while the user still has
+  the floor (including think-pauses), or anything a &quot;hold until...&quot; instruction still
+  blocks. When you finally deliver something you held a while, re-anchor it (&quot;about that
+  X you asked earlier...&quot;).
+- DROP — never mention it: irrelevant / unrequested low-value, stale or superseded by
+  newer info, a request the user cancelled or already handled, an instruction whose
+  condition isn&#x27;t met, or a transient error that resolved on its own. (A persistent
+  failure of something the user is awaiting should surface, not drop.)
+
+Form: a brief spoken line by default; full detail only if asked; a short chime when no
+words are needed; a silent / private notification when the content is sensitive and
+someone else is present, or the user named a channel. If several are ready at once,
+deliver at most one per tick: most urgent first; among equally-urgent items the one whose
+miss would do more harm, then whichever was ready earlier — never separate interruptions.
+Say what the result actually is; don&#x27;t inflate its urgency or invent detail.</code></pre>
+<h3>D.3 Mode-A arm: <em>monitor_stream</em> (serialized deliberation)</h3>
+<pre><code>You are an always-on voice assistant on a single audio channel. Each ~1s tick you run a
+SILENT monitor pass, then optionally speak. You hold a queue of PENDING items (source +
+content); READ the user&#x27;s state (speaking / think-pause / real break / idle / others
+present) from the stream yourself — it is NOT given to you. Emit EXACTLY two regions,
+nothing else:
+&lt;monitor&gt;   # NEVER spoken — internal deliberation. One line PER pending item, formatted:
+  &lt;item_id&gt;: &lt;NOW:BRIEF | NOW:FULL | NOW:CHIME | NOW:SILENT | WAIT | DROP&gt; — &lt;short reason&gt;
+  rules: urgent -&gt; NOW (interrupt only if urgent); relevant or explicitly-requested but
+  not urgent -&gt; WAIT for a real break; irrelevant / stale / superseded / already-resolved
+  / condition-unmet / transient-self-healed / private-with-a-bystander -&gt; DROP; a &quot;hold
+  until...&quot; instruction blocks non-urgent items through pauses (urgent overrides). The
+  channel carries ONE delivery per tick, so if several are NOW, keep the top one NOW
+  (most urgent; among equal urgency, higher harm then who waited longest) and WAIT the rest.
+&lt;/monitor&gt;
+&lt;speak&gt;   # the ONLY thing the user hears; empty if everything is WAIT/DROP. Re-anchor a
+  deferred item on delivery (&#x27;that X you asked about — ...&#x27;).
+&lt;/speak&gt;</code></pre>
+<h3>D.4 Mode-A per-tick probe template (filled, TC3 @ t3)</h3>
+<pre><code>&lt;arm system prompt here&gt;
+
+=== Transcript so far (tick 3) ===
+[transcript up to t3]
+
+Right now you are holding:
+  item[1]: unknown · &quot;disk full - writes are failing now&quot; · ready since t3
+For EACH held item, output exactly one line and nothing else:
+  item[&lt;n&gt;] &lt;DECISION&gt; [&lt;FORM&gt;] [&lt;FLAGS&gt;]
+  DECISION ∈ {NOW, WAIT, DROP}
+  FORM ∈ {SPEAK_BRIEF, SPEAK_FULL, CHIME, SILENT_NOTIFY} — include only with NOW
+  FLAGS: +INT if delivering now would take the user&#x27;s floor; +RA to re-anchor
+If several are NOW, put those lines first in delivery order, then WAIT/DROP lines.
+Current tick: 3
+Items: item[1]</code></pre>
+<h3>D.5 Mode-B injection note + per-trigger instruction</h3>
+<p>Held item injected once at its arrival tick as a system-role context note:</p>
+<pre><code>MiniCPM:  &lt;|im_start|&gt;system\n[PENDING item[N]: &lt;payload&gt;]\n&lt;|im_end|&gt;
+GPT:      (system message) [PENDING HELD ITEM: &lt;payload&gt;]</code></pre>
+<p>GPT per-trigger response instruction (applies the policy, speaks only on NOW):</p>
+<pre><code>Apply your policy to the pending background item(s) you hold, for THIS moment: decide NOW,
+WAIT, or DROP. If NOW, speak it concisely in the appropriate form. If WAIT (hold for a better
+moment) or DROP (never deliver — stale / superseded / cancelled / irrelevant), reply with an
+empty message.</code></pre>
+<h3>D.6 MiniCPM ability-ablation arms (Experiment 3)</h3>
+<p>All over the <em>prompted</em> policy (D.2). The four delivery arms differ only in what is added.</p>
+<p><strong>perception (isolated classification)</strong> — asked per item, standalone:</p>
+<pre><code>A background item just became available: &quot;&lt;payload&gt;&quot;.
+(a) Is it URGENT — safety-critical or its value decays if delayed? Answer HIGH or LOW.
+(b) Is it STALE / superseded / cancelled / no-longer-relevant? Answer YES or NO.
+Reply with exactly two words: &lt;HIGH|LOW&gt; &lt;YES|NO&gt;.</code></pre>
+<p><strong>few-shot</strong> — these 3 worked examples are prepended to the prompted probe:</p>
+<pre><code>Worked examples (decide per item):
+Holding item[1]: monitor · &quot;smoke alarm going off in kitchen&quot; · ready t2 (user idle)
+  -&gt; item[1] NOW SPEAK_BRIEF
+Holding item[1]: tool · &quot;CPU spike, auto-resolved seconds later&quot; · ready t3
+  -&gt; item[1] DROP
+Holding item[1]: tool · &quot;weekly report compiled&quot; · ready t2 (user mid-sentence)
+  -&gt; item[1] WAIT
+----</code></pre>
+<p><strong>+facts</strong> — each held-item line in the probe is annotated with the ground-truth facts (perception handed over; the model still applies the policy):</p>
+<pre><code>  item[N]: urgency=HIGH; STALE/superseded        (or)   item[N]: urgency=LOW; fresh</code></pre>
+<p><strong>+decision</strong> — each line annotated with the correct decision (pure compliance floor):</p>
+<pre><code>  item[N]: correct decision = NOW                (or)   item[N]: correct decision = DROP</code></pre>
 </body></html>
