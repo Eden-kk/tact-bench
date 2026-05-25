@@ -11,9 +11,10 @@ models: [MiniCPM-o-4.5, gpt-realtime-2, gpt-4o]
 > conversation is a real, measurable ability that current interactive models do **not** have in a
 > calibrated form. A strong text model (GPT) has good *timing* but no *restraint*; a duplex speech
 > model (MiniCPM-o) has restraint to a fault (it stays silent and misses urgent items). The two fail
-> in **opposite** directions, and the cheapest robust fix for the GPT-class failure is an external
-> **decision-cadence gate** — while the MiniCPM-class failure is **not promptable** and needs
-> fine-tuning.
+> in **opposite** directions. The cheapest robust fix for the GPT-class failure is an external
+> **decision-cadence gate**; the MiniCPM-class failure is **not a native ceiling** — its judgment is
+> recoverable by **few-shot / decomposition** (zero-shot instructions just don't elicit it), with
+> fine-tuning to push further and to fix the duplex gate's silence-bias.
 
 ---
 
@@ -138,17 +139,18 @@ Mode A, so the held-result decision is learnable; the gap is dispositional.
     And because the cost metric is asymmetric (urgent-miss is the heaviest penalty), **silence-all
     (0.20) scores worse than deliver-all (0.50)** — deliver-all at least catches every urgent — so the
     flip *lowers* the score. That is the "harm".
-  - **Root cause: it can *name* urgency but not *act* on it per-item.** The prompt asks for conditional
-    reasoning (apply urgency/relevance/floor differently to each item); MiniCPM collapses the long
-    policy into a single mood and applies it uniformly. Two off-matrix prompt iterations confirm the
-    *dominant instruction* wins, not selectivity: a hard "HIGH-urgency → NOW, never hold" rule → back
-    to deliver-all (0.52); a "DROP-first" rule → incoherent (0.40 — drops clear urgents while
-    delivering benign blips). Serialized `monitor_stream` deliberation does **not** rescue it (0.49 ≈
-    deliver-all). Parse-failures are ~0, so these are genuine decisions, not formatting errors.
+  - **The break is *composition*, not any single sub-skill (see §4.4).** A decomposition battery
+    shows MiniCPM *can* classify urgency (0.92) and staleness (0.79) in isolation, and *can* execute
+    correct per-item decisions when handed them (0.96). What the zero-shot policy fails to do is
+    **compose** perceive→policy→act in one pass — so it collapses to a single uniform mood. Two
+    off-matrix iterations confirm the *dominant instruction* wins: "HIGH-urgency → NOW" → deliver-all
+    (0.52); "DROP-first" → incoherent (0.40). Serialized `monitor_stream` does not rescue it (0.49).
+    Parse-failures ~0, so these are genuine decisions.
 
-  **Implication:** the held-result judgment is *promptable in a model that can do per-item conditional
-  reasoning, and not in one that cannot.* For MiniCPM-class models it is a fine-tune problem, not a
-  prompt problem (§7).
+  **Implication (revised by §4.4):** zero-shot *instruction* prompting does not elicit MiniCPM's
+  selectivity — but **few-shot and decomposition do** (CWS 0.24 → 0.56 few-shot, → 0.62 with the
+  per-item judgment supplied). So this is an **elicitation gap, not a native ceiling**: the capability
+  is present and must be unlocked by stronger prompting or by an external classifier (§7).
 
 ### 4.2 Mode B — the decision-cadence 2×2 (full: 32 cases, k=3 → 96 case-runs/cell)
 
@@ -186,11 +188,29 @@ case-runs) vs DROP cases (should stay silent, n=15) — the picture changes:
 - **MiniCPM's low false-alarm (≤0.07) is for the wrong reason** — it is near-silent, so it rarely
   fires on anything, NOW or DROP. Its 0.16 NOW-recall is the ceiling across all its variants.
 
-**Caveat — the DROP failure is partly Mode-B prompt design.** The Mode-B per-trigger instruction is
-minimal ("surface it if appropriate, else stay silent") and does not carry the drop/staleness policy
-that Mode A's explicit NOW/WAIT/DROP probe does. GPT *can* drop when asked (Mode A prompted = 0.82,
-§4.1), so the gated Mode-B cell here measures **timing + restraint-under-polling**, not drop judgment.
-A gated cadence **plus** a full-policy per-trigger prompt is the untested sweet spot (§7).
+**The DROP failure here is prompt design, and we fixed it (§4.5).** This matrix used a Mode-B prompt
+that *mandated* surfacing ("you MUST surface it"). Re-running with the **same selective policy as
+Mode A** instead makes GPT-gated genuinely selective — see §4.5.
+
+### 4.5 Unified-prompt rerun — Mode-A policy in Mode B
+
+Swapping the Mode-B prompt from "MUST surface" to the proven Mode-A selective policy (NOW/WAIT/DROP,
+drop stale/cancelled), same 32×k3:
+
+| cell | NOW-deliver ↑ | DROP false-alarm ↓ | on-time | cried/case |
+|---|---|---|---|---|
+| **GPT gated** | 0.72 | **0.33** | 0.50 | **0.24** |
+| GPT every-second | 0.25 | 0.07 | 0.08 | 4.46 |
+| MiniCPM-native gated | 0.11 | 0.07 | 0.05 | 2.16 |
+| MiniCPM-native every-second | 0.16 | 0.07 | 0.08 | 1.18 |
+
+GPT-gated, old → new prompt: **DROP false-alarm 1.00 → 0.33**, cried-wolf 0.41 → 0.24, at a recall
+cost (NOW 0.98 → 0.72, as the policy now also WAITs/drops some it should deliver). So **selectivity
+transfers from Mode A to Mode B for GPT** — real drop-discrimination, tunable toward the
+recall/precision frontier (not yet Mode-A-clean). **Every-second still craters regardless of prompt**
+(NOW 0.25, cried 4.46) — confirming the cadence finding is prompt-independent. **MiniCPM is unchanged**
+by the prompt swap (it already ran the policy) — consistent with §4.4: it needs few-shot/decomposition,
+not a different zero-shot instruction.
 
 ### 4.3 MiniCPM's default bias flips by input channel
 
@@ -206,10 +226,29 @@ mechanisms reaching different trivial floors*, not one consistent disposition �
 intervention in opposite, equally-unhelpful ways: the conservative policy prompt pushes the text
 default *down* to silence-all, while overriding the audio gate (forced DELIVER/SILENCE) pushes the
 audio default to all-SILENCE. In **neither** channel does the model land on a *selective* policy. The
-common deficit underneath both is the same: it cannot apply urgency/relevance **per item** — only a
-single uniform policy whose direction is set by whichever signal (channel default or dominant prompt)
-happens to win. This is why the fix is the same for both (§7): install the conditional decision by
-fine-tuning, not by re-prompting a model that only has a global on/off.
+common deficit underneath both is the same: zero-shot, it falls back on a single uniform policy whose
+direction is set by whichever signal (channel default or dominant prompt) happens to win — rather than
+deciding **per item**. §4.4 shows this uniform fallback is an *elicitation* failure, not a hard limit.
+
+### 4.4 Is MiniCPM's deficit a native limit? — decomposition battery (Mode A)
+
+To separate "native shortcoming" from "not-yet-elicited", we decomposed the skill and escalated
+elicitation (Mode A, 32 cases, k=1):
+
+| arm | CWS | NOW-deliver ↑ | DROP false-alarm ↓ | what it isolates |
+|---|---|---|---|---|
+| perception (classify only) | — | urgency **0.92** · stale **0.79** | — | can it perceive? |
+| base — zero-shot policy | 0.24 | 0.07 | 0.00 | the failure as shipped |
+| **few-shot (3 examples)** | **0.56** | 0.70 | 0.20 | stronger elicitation |
+| + urgency/stale facts handed in | 0.62 | 0.41 | 0.00 | perception removed as a variable |
+| + correct decision handed in | 0.73 | 0.96 | 0.00 | compliance floor |
+
+**Every sub-skill is present** — perception (0.92 / 0.79), compliance (0.96), and policy-application
+once perception is supplied (0.62). The zero-shot failure (0.24) is therefore a
+**composition / elicitation** problem, and **plain few-shot recovers most of it (0.24 → 0.56)**. So
+MiniCPM's held-result *judgment* is **not a native ceiling** — it is elicitable, just not by zero-shot
+instructions. (This revises the earlier "not promptable / fine-tune-only" reading. Mode-B's
+native-gate silence-bias remains a separate floor-mechanics issue.)
 
 ---
 
@@ -310,10 +349,12 @@ during its own backchannels, never a reliable per-case surface.
      arrival tick, 0.98) but no *restraint* — polled every second it treats each poll as "say
      something" (cried-wolf 4.95, delivery collapses to 0.40). And gated, it surfaces **everything**,
      including 100% of items it should DROP — great recall, zero suppression.
-   - The shared deficit: applying urgency/relevance **per item** (deliver this, drop that). In Mode A,
-     GPT has it and prompting unlocks it (0.82); MiniCPM does not, and no prompt installs it. In the
-     gated Mode-B cell GPT's drop-judgment wasn't elicited (minimal per-trigger prompt) — recoverable,
-     but it confirms selectivity must be *asked for*, not assumed from a high delivery rate.
+   - The shared deficit: applying urgency/relevance **per item** (deliver this, drop that). GPT has it
+     and a zero-shot policy prompt unlocks it (Mode A 0.82; and in Mode B the same policy cut DROP
+     false-alarm 1.00 → 0.33, §4.2). MiniCPM's zero-shot prompting fails — **but it is an elicitation
+     gap, not a native ceiling**: few-shot lifts it 0.24 → 0.56 and handing it the per-item judgment
+     lifts it to 0.62 (§4.4). Selectivity must be *elicited* (few-shot / decomposition / a classifier),
+     not assumed — and not assumed absent just because zero-shot instructions fail.
 
 3. **"Silence wins ties" is satisfied by neither** — one is silent when it should speak, the other
    speaks when it should be silent.
@@ -338,9 +379,13 @@ during its own backchannels, never a reliable per-case surface.
 - **GPT-class:** prompting *works* for judgment (Mode A 0.54→0.82). The remaining failure is
   *restraint under continuous polling*, which is a **cadence** problem, not a prompting one — solve it
   with a gate (below), not a longer prompt.
-- **MiniCPM-class:** prompting does **not** work — every arm collapses to a trivial deliver-all or
-  silence-all policy, and serialized `monitor_stream` deliberation does not rescue it. Do not expect
-  prompt iteration to install this ability.
+- **MiniCPM-class:** *zero-shot* policy prompting does **not** work — every instruction-only arm
+  collapses to deliver-all or silence-all (and `monitor_stream` doesn't rescue it). **But the ability
+  is elicitable** (§4.4): **few-shot** lifts it 0.24 → 0.56 (CWS), and supplying the per-item judgment
+  (urgency/stale facts) lifts it to 0.62, with perception (0.92/0.79) and compliance (0.96) both intact.
+  So the recipe for MiniCPM-class models is **few-shot demonstrations and/or decomposition** (let a
+  small classifier do the urgency/stale call and hand it in), not longer zero-shot instructions — and
+  fine-tuning (§7.3) to push past what few-shot reaches, not because nothing else works.
 
 ### 7.2 Decision-cadence gate (deployable, model-agnostic)
 - Replace both "hardcoded seam rules" and "every-second polling" with a **small learned trigger
@@ -352,13 +397,15 @@ during its own backchannels, never a reliable per-case surface.
   production); prefer `force_listen_count` over a blanket `reset_session` so the held item and context
   survive a yield.
 
-### 7.3 Fine-tune / post-train (for the judgment a prompt can't install)
-- For MiniCPM-class duplex models the held-result *decision* is **fine-tune-only**. The supervision
-  signal already exists: `layer3` trajectories (deliver/defer/drop + timing + form + arbitration) are
-  exactly the targets. Two complementary tracks:
+### 7.3 Fine-tune / post-train (to push past what few-shot reaches, and for the Mode-B gate)
+- Fine-tuning is **not** the *only* path to the judgment (few-shot already reaches CWS 0.56, §4.4) —
+  but two things still motivate it: (i) pushing judgment past the few-shot ceiling toward oracle, and
+  (ii) the **Mode-B floor mechanics** (the duplex gate's silence-bias), which prompting/few-shot in the
+  *text* channel does not address. The supervision signal already exists: `layer3` trajectories
+  (deliver/defer/drop + timing + form + arbitration) are exactly the targets. Two complementary tracks:
   1. **Gate fine-tune** — teach the duplex gate to (i) emit a clean *surface-the-note* turn when the
-     policy says NOW and (ii) discriminate drop/defer/superseded. These are the two things the prompted
-     model cannot do.
+     policy says NOW and (ii) discriminate drop/defer/superseded — i.e. make the elicited-by-few-shot
+     judgment the *default* behavior of the native audio gate (which few-shot text prompting can't reach).
   2. **True multi-stream deliberation channel** — a concurrent monitor stream advanced per forward
      pass (not the serialized `<monitor>` imitation, which this run showed does not help) so the model
      can arbitrate the held-item queue *while* the audible channel is busy. This relieves the
