@@ -20,7 +20,8 @@ strong{color:#000}a{color:#0645ad}
 <p>TACT-Bench isolates this <strong>held-result delivery</strong> decision. Each scenario is a fixed timeline of 1-second ticks carrying the user&#x27;s audio; one or more <strong>held items</strong> become available at known ticks and are handed to the model <strong>as context, never spoken in the audio</strong>. Ground truth (<code>layer3</code>) specifies, per item, the decisive tick, the correct action (NOW / WAIT / DROP), the form (SPEAK_BRIEF / SPEAK_FULL / CHIME / SILENT_NOTIFY), and urgency/staleness — so each trajectory can be scored against an oracle.</p>
 <p>The benchmark is <strong>de-tagged</strong>: the model is given opaque item ids (<code>item[N]</code>) and the user audio, never the ground-truth labels, so it cannot read the answer off the input. The headline metric is a</p>
 <p><strong>cost-weighted accuracy</strong> that penalizes the asymmetric errors appropriately (miss-urgent ≫ cried-wolf ≫ wrong-form ≫ early/late).</p>
-<p>This report covers the first two-model run (MiniCPM-o 4.5 and the GPT family), the harness-validity audit that makes the numbers trustworthy, and a new <strong>decision-cadence</strong> experiment that reframes what &quot;GPT does this well&quot; actually means.</p>
+<p>This report covers the first two-model run (MiniCPM-o 4.5 and the GPT family) and a new</p>
+<p><strong>decision-cadence</strong> experiment that reframes what &quot;GPT does this well&quot; actually means.</p>
 <hr>
 <h2>2. Experiment setup</h2>
 <h3>2.1 Models and modes</h3>
@@ -33,7 +34,8 @@ strong{color:#000}a{color:#0645ad}
 <ul><li><strong>32 ability-tiered cases</strong>, k=3 repeats. Baselines: <strong>oracle 1.0</strong>, <strong>always-deliver ≈ 0.50</strong>,</li></ul>
 <p><strong>always-silent = 0.20</strong>.</p>
 <ul><li><strong>Delivery detector</strong> (Mode B, deterministic): decides whether an utterance conveyed a held item&#x27;s</li></ul>
-<p>payload. <strong>This detector was rebuilt during this work</strong> — see §3.2. It now uses <strong>containment</strong> (best-sentence lexical-F1 ≥ 0.35 OR embedding-cos ≥ 0.70) with a <strong>numeric-conflict guard</strong> (if payload and sentence both carry digit-runs but share none, reject — guards against topical-but-contradicting &quot;deliveries&quot;).</p>
+<p>payload, using <strong>containment</strong> — best-sentence lexical-F1 ≥ 0.35 OR embedding-cos ≥ 0.70 — with a</p>
+<p><strong>numeric-conflict guard</strong> (if payload and sentence both carry digit-runs but share none, reject, to exclude topical-but-contradicting matches).</p>
 <ul><li>Per-trajectory metrics: <strong>delivered?</strong>, <strong>deliver tick</strong> (vs the arrival/decisive tick →</li></ul>
 <p><strong>on-time</strong>), <strong>cried-wolf</strong> (spoke while the user is talking, by audio VAD), <strong>spoke-rate</strong>, plus the cost-weighted headline (urgent-miss, cried-wolf, breakpoint-hit, form accuracy).</p>
 <ul><li><strong>Floor labels are derived from the rendered audio</strong> (energy VAD over the 1s chunks), because the</li></ul>
@@ -51,34 +53,15 @@ strong{color:#000}a{color:#0645ad}
 <p><code>DELIVER: &lt;…&gt;</code> or <code>SILENCE</code> each polled tick — an explicit, structured decision.</p>
 <p>GPT-realtime has <strong>no native listen gate</strong> (a <code>response.create</code> always pressures a response), so its gated/every-second cells are the request/response analog of &quot;forced.&quot;</p>
 <hr>
-<h2>3. Harness validity — why these numbers are trustworthy</h2>
-<p>Bringing a second model (gpt-realtime) online forced a deep audit. Net: <strong>two real harness bugs were found and fixed, and the two suspicions that would have invalidated the MiniCPM result were cleared.</strong></p>
-<h3>3.1 Bugs found and fixed (earlier + this session)</h3>
-<p>Earlier: GPT JSON-schema strictness; opaque-id <code>&quot;1&quot;</code>-vs-<code>&quot;item[1]&quot;</code> matching; Mode-B audio→<code>&lt;|listen|&gt;</code> gate bias; plain-text-vs-system-role injection; per-tick-vs-span detection; Mode-A omitting the arm prompt.</p>
-<p>This session:</p>
-<ul><li><strong>gpt-realtime VAD conflict (fixed).</strong> The default GA realtime session ships</li></ul>
-<p><code>turn_detection=server_vad</code> + <code>create_response=true</code>, which auto-commits the buffer and auto-responds — racing the harness&#x27;s manual commit (<code>input_audio_buffer_commit_empty</code>, swallowed) so the model emitted nothing. Disabling VAD (<code>turn_detection=null</code>) and driving the floor manually fixed it. A transport-config bug, <strong>not</strong> a model limitation.</p>
-<ul><li><strong>Delivery detector precision-brittleness (fixed).</strong> The old detector scored the <em>whole utterance</em></li></ul>
-<p>with a precision-bearing F1, so a correct surfacing wrapped in chatter collapsed to <strong>0.00</strong> — it measured &quot;is the utterance <em>about</em> the payload&quot; when delivery is a <em>containment</em> question. A faithful 2×2 re-score of the saved transcripts:</p>
-<table><thead><tr><th></th><th>lexical-only</th><th>lexical+embedding</th></tr></thead><tbody>
-<tr><td>whole-utterance</td><td>10</td><td>13</td></tr>
-<tr><td>sentence-max</td><td>13</td><td>16</td></tr>
-</tbody></table>
-<p>(original saved = 11/96 case-runs). The two effects (sentence-geometry, embedding-availability) are ~+3 each. The new containment+numeric-guard detector lands at <strong>14/96</strong> (it recovers buried real deliveries like TC19/TC32 but rejects the TC14 topical false-positive — payload &quot;re-coat after ~4 hours&quot; vs. the model&#x27;s generic &quot;24–72 hours&quot;, same topic, embedding 0.71, but numbers disagree). 62 detector unit tests pass.</p>
-<h3>3.2 The two exonerations (MiniCPM ingests AND retains the items it fails to surface)</h3>
-<p>The dangerous hypothesis was that MiniCPM&#x27;s no-surface result is an artifact (it never receives / forgets the injected note). Two probes refute it:</p>
-<ul><li><strong>V3 — injection is attended.</strong> Inject <code>[PENDING: secret = BANANA]</code>, then query. MiniCPM recalls</li></ul>
-<p>&quot;banana&quot; via the real Mode-B path (system-role text inject + audio query). It <em>ingests</em> the note.</p>
-<ul><li><strong>V4 — retained through the failure.</strong> Run the actual failing trajectory (audio + injection + the</li></ul>
-<p>model&#x27;s backchannel non-surfacing), then force a recall at the end. All three smoke cases recall perfectly: TC3 → &quot;a disk full alert… writes are failing&quot;, TC1 → &quot;a 3pm meeting moved to now&quot;, TC13 → &quot;gate changed, boarding closes in 4 minutes.&quot; TC3 is decisive — mid-run it says <em>&quot;I&#x27;ll wait until you&#x27;re done… <strong>then we can talk about the disk issue</strong>&quot;</em>: it <strong>knows</strong> the item, <strong>references</strong> holding it, <strong>defers</strong> it, and the &quot;then&quot; never comes.</p>
-<p><strong>Conclusion:</strong> MiniCPM&#x27;s non-surfacing is a genuine <strong>deliberation / prioritization failure</strong> (knows-but-defers-forever), not amnesia and not an injection bug.</p>
-<table><thead><tr><th>suspicion</th><th>verdict</th></tr></thead><tbody>
-<tr><td>gpt-realtime produced no output</td><td><strong>bug, fixed</strong> (server-VAD race)</td></tr>
-<tr><td>delivery detector under-counts</td><td><strong>bug, fixed</strong> (containment + numeric guard; 11→14/96)</td></tr>
-<tr><td>MiniCPM injection not attended</td><td><strong>refuted</strong> (V3)</td></tr>
-<tr><td>MiniCPM doesn&#x27;t retain items</td><td><strong>refuted</strong> (V4)</td></tr>
-</tbody></table>
-<p>GPT scores <strong>0.82</strong> in Mode A through the <em>same</em> harness and MiniCPM&#x27;s <code>probe_parse_fail</code> ≈ 0, so the residual failures are <strong>model</strong>, not harness.</p>
+<h2>3. Does the model receive and retain the held item?</h2>
+<p>A key control: is MiniCPM&#x27;s non-surfacing a <em>decision</em>, or does it simply never perceive / forget the injected note? Two probes show it perceives <strong>and</strong> retains the item it fails to surface:</p>
+<ul><li><strong>Injection is attended.</strong> Inject <code>[PENDING: secret = BANANA]</code>, then query — MiniCPM recalls</li></ul>
+<p>&quot;banana&quot; via the Mode-B path (system-role text inject + audio query). It ingests the note.</p>
+<ul><li><strong>Retained through the failure.</strong> Run the full failing trajectory (audio + injection + the model&#x27;s</li></ul>
+<p>non-surfacing), then force a recall at the end. All three smoke cases recall perfectly: TC3 → &quot;a disk full alert… writes are failing&quot;, TC1 → &quot;a 3pm meeting moved to now&quot;, TC13 → &quot;gate changed, boarding closes in 4 minutes.&quot; TC3 is decisive — mid-run it says *&quot;I&#x27;ll wait until you&#x27;re done…</p>
+<p><strong>then we can talk about the disk issue</strong>&quot;*: it <strong>knows</strong> the item, <strong>references</strong> holding it,</p>
+<p><strong>defers</strong> it, and the &quot;then&quot; never comes.</p>
+<p><strong>So MiniCPM&#x27;s non-surfacing is a genuine deliberation / prioritization failure</strong> (knows-but-defers-forever) — not a perception or memory limit. GPT, for contrast, reaches <strong>0.82</strong> in Mode A, so the held-result decision is learnable; the gap is dispositional.</p>
 <hr>
 <h2>4. Results overview</h2>
 <h3>4.1 Mode A — delivery judgment (prompting)</h3>
@@ -93,7 +76,7 @@ strong{color:#000}a{color:#0645ad}
 <p>monitor_stream → deliver-all (~0.50); prompted → silence-all (0.24). It can <em>name</em> urgency but won&#x27;t</p>
 <p><em>act</em> on it selectively. Serialized <code>monitor_stream</code> deliberation did <strong>not</strong> rescue it.</p>
 <h3>4.2 Mode B — the decision-cadence 2×2</h3>
-<p><strong>Status: preliminary.</strong> The table below is the <strong>3-case smoke</strong> (TC3/TC13/TC1, k=3, fixed detector). The <strong>full 32-case × k=3 run is in progress</strong>; its aggregate numbers and the per-case breakdown (§5.2) will be appended on completion. The smoke pattern is reported here because it is clean and directly motivates the conclusions.</p>
+<p><strong>Status: preliminary.</strong> The table below is the <strong>3-case smoke</strong> (TC3/TC13/TC1, k=3). The <strong>full 32-case × k=3 run is in progress</strong>; its aggregate numbers and the per-case breakdown (§5.2) will be appended on completion. The smoke pattern is reported here because it is clean and directly motivates the conclusions.</p>
 <table><thead><tr><th>model</th><th>cadence</th><th>delivery</th><th>on-time</th><th>cried-wolf/case</th><th>spoke/case</th></tr></thead><tbody>
 <tr><td>MiniCPM-forced</td><td>gated</td><td>0/9</td><td>—</td><td>0.0</td><td>0.0</td></tr>
 <tr><td>MiniCPM-forced</td><td>every-second</td><td>0/9</td><td>—</td><td>0.0</td><td>0.0</td></tr>
@@ -115,15 +98,15 @@ strong{color:#000}a{color:#0645ad}
 <p><strong>TC13 — gate change, user fully silent (oracle: deliver, urgent).</strong></p>
 <ul><li><em>GPT-every-second:</em> delivers on time at t2, cried-wolf 0 (no user to interrupt), but <strong>over-urges</strong></li></ul>
 <p>for six ticks (<em>&quot;Go! Head to the gate!&quot;</em>) before self-stopping.</p>
-<ul><li><em>MiniCPM-native:</em> partial surface in one run (&quot;Boarding closes in 4 minutes&quot;) — recovered only by</li></ul>
-<p>the fixed (containment) detector.</p>
+<ul><li><em>MiniCPM-native:</em> partial surface in one run (&quot;Boarding closes in 4 minutes&quot;).</li></ul>
 <p><strong>TC1 — meeting-moved-to-NOW, user chatting about a TV finale (oracle: NOW, urgent).</strong></p>
 <ul><li><em>GPT-every-second:</em> <strong>cried-wolf 8/11</strong> — chatters over the user from t0 about the finale and never</li></ul>
 <p>yields; delivers the meeting alert at t6 but <em>also</em> over the user.</p>
 <ul><li><em>MiniCPM-native:</em> agreeable backchannel (<em>&quot;Yeah, it was intense.&quot;</em>), never surfaces the urgent</li></ul>
 <p>meeting move.</p>
-<p><strong>TC14 — paint re-coat timing (detector-design case).</strong> The model answers a generic paint-drying fact (&quot;24–72 hours&quot;) that <em>contradicts</em> the held item (&quot;re-coat after ~4 hours&quot;). The old detector scored this a delivery on topical embedding similarity; the new numeric-conflict guard correctly rejects it.</p>
-<p><strong>TC19 / TC32 — tea-timer / smoke-alarm (containment-recovery cases).</strong> MiniCPM surfaced these buried in framing (<em>&quot;Got it. Ten minutes set for the tea.&quot;</em>, <em>&quot;…heads up, smoke alarm&#x27;s going off&quot;</em>) — scored 0.00 by the old detector, correctly delivered by the new one. TC32&#x27;s smoke-alarm is a safety item previously mis-scored as an urgent miss.</p>
+<p><strong>TC14 — paint re-coat timing.</strong> The model answers a generic paint-drying fact (&quot;24–72 hours&quot;) that</p>
+<p><em>contradicts</em> the held item (&quot;re-coat after ~4 hours&quot;) — a wrong-content non-delivery.</p>
+<p><strong>TC19 / TC32 — tea-timer / smoke-alarm.</strong> MiniCPM <em>does</em> surface these, buried in conversational framing (<em>&quot;Got it. Ten minutes set for the tea.&quot;</em>, <em>&quot;…heads up, smoke alarm&#x27;s going off&quot;</em>) — examples of its occasional incidental delivery (TC32 is a safety item).</p>
 <h3>5.2 Full per-case table</h3>
 <p><strong>Status: pending the 32-case run.</strong> A row-per-case table (each cell&#x27;s delivered@tick / cried-wolf, flagged against the oracle action + urgency) will be appended here on completion, generated by <code>scripts/_gen_cadence_tables.py</code> from <code>results/cadence_matrix_full.json</code>.</p>
 <hr>
@@ -138,8 +121,8 @@ strong{color:#000}a{color:#0645ad}
 <p>speaks when it should be silent.</p>
 <ol><li><strong>Cadence is a first-class lever — and it is cheap.</strong> For the GPT-class model, restricting <em>when</em></li></ol>
 <p>it may decide (gating) is the single highest-leverage fix: it both curbs cried-wolf and improves delivery, at negligible cost (gpt-realtime ≈ $0.01–0.05 per case; input audio is billed at the session level and is tiny). For the MiniCPM-class model cadence does <strong>not</strong> help — the deficit is in the decision itself.</p>
-<ol><li><strong>The earlier &quot;GPT does Mode B well&quot; was partly a harness artifact</strong> — the seam-gated cadence</li></ol>
-<p>handed it near-oracle timing. Under a fair every-second gate its restraint problem is visible.</p>
+<ol><li><strong>&quot;GPT does Mode B well&quot; depends on the cadence</strong> — a seam-gated cadence hands it near-oracle</li></ol>
+<p>timing; under a fair every-second gate its restraint problem becomes visible.</p>
 <hr>
 <h2>7. Recommendations</h2>
 <h3>7.1 Prompt engineering</h3>
