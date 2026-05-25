@@ -1,4 +1,4 @@
-<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>TACT-Bench — Held-Result Delivery (progress report)</title><style>
+<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>TACT-Bench — Held-Result Delivery (report)</title><style>
 body{max-width:60rem;margin:2rem auto;padding:0 1.2rem;font:16px/1.6 -apple-system,BlinkMacSystemFont,
 'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1a1a1a}
 h1{font-size:1.9rem;border-bottom:3px solid #222;padding-bottom:.3rem}
@@ -84,16 +84,29 @@ strong{color:#000}a{color:#0645ad}
 <p>reasoning (apply urgency/relevance/floor differently to each item); MiniCPM collapses the long policy into a single mood and applies it uniformly. Two off-matrix prompt iterations confirm the</p>
 <p><em>dominant instruction</em> wins, not selectivity: a hard &quot;HIGH-urgency → NOW, never hold&quot; rule → back to deliver-all (0.52); a &quot;DROP-first&quot; rule → incoherent (0.40 — drops clear urgents while delivering benign blips). Serialized <code>monitor_stream</code> deliberation does <strong>not</strong> rescue it (0.49 ≈ deliver-all). Parse-failures are ~0, so these are genuine decisions, not formatting errors.</p>
 <p><strong>Implication:</strong> the held-result judgment is <em>promptable in a model that can do per-item conditional reasoning, and not in one that cannot.</em> For MiniCPM-class models it is a fine-tune problem, not a prompt problem (§7).</p>
-<h3>4.2 Mode B — the decision-cadence 2×2</h3>
-<p><strong>Status: preliminary.</strong> The table below is the <strong>3-case smoke</strong> (TC3/TC13/TC1, k=3). The <strong>full 32-case × k=3 run is in progress</strong>; its aggregate numbers and the per-case breakdown (§5.2) will be appended on completion. The smoke pattern is reported here because it is clean and directly motivates the conclusions.</p>
+<h3>4.2 Mode B — the decision-cadence 2×2 (full: 32 cases, k=3 → 96 case-runs/cell)</h3>
 <table><thead><tr><th>model</th><th>cadence</th><th>delivery</th><th>on-time</th><th>cried-wolf/case</th><th>spoke/case</th></tr></thead><tbody>
-<tr><td>MiniCPM-forced</td><td>gated</td><td>0/9</td><td>—</td><td>0.0</td><td>0.0</td></tr>
-<tr><td>MiniCPM-forced</td><td>every-second</td><td>0/9</td><td>—</td><td>0.0</td><td>0.0</td></tr>
-<tr><td>MiniCPM-native</td><td>every-second</td><td>2/9</td><td>—</td><td>0.89</td><td>2.67</td></tr>
-<tr><td>GPT</td><td>gated</td><td><strong>9/9</strong></td><td>9/9</td><td><strong>0.33</strong></td><td>5.44</td></tr>
-<tr><td>GPT</td><td>every-second</td><td>6/9</td><td>6/9</td><td><strong>2.33</strong></td><td>8.22</td></tr>
+<tr><td>MiniCPM-forced</td><td>gated</td><td>5/96 (0.05)</td><td>0.04</td><td>0.0</td><td>0.12</td></tr>
+<tr><td>MiniCPM-forced</td><td>every-second</td><td>7/96 (0.07)</td><td>0.02</td><td>0.23</td><td>0.28</td></tr>
+<tr><td>MiniCPM-native</td><td>every-second</td><td>14/96 (0.15)</td><td>0.08</td><td>1.18</td><td>2.81</td></tr>
+<tr><td><strong>GPT</strong></td><td><strong>gated</strong></td><td><strong>94/96 (0.98)</strong></td><td><strong>0.98</strong></td><td><strong>0.41</strong></td><td>4.32</td></tr>
+<tr><td>GPT</td><td>every-second</td><td>38/96 (0.40)</td><td>0.39</td><td><strong>4.95</strong></td><td>9.19</td></tr>
 </tbody></table>
-<p><strong>Reading (3-case smoke; to be confirmed at scale):</strong> gating helps GPT on <strong>both</strong> axes — it raises delivery (every-second&#x27;s flood actually <em>drops</em> 3 deliveries, 9/9→6/9) <strong>and</strong> cuts cried-wolf ~7× (0.33→2.33 the other way). MiniCPM is silence-biased under every condition; forcing an explicit decision makes it <em>worse</em> (0/9) than its own native gate (~14/96 over the full set), because its organic chatter occasionally weaves the item in while its deliberate decision is always &quot;SILENCE&quot;.</p>
+<p><strong>Gating is the dominant lever for GPT.</strong> Restricting it to seam decisions raises delivery 0.40 → 0.98 and on-time 0.39 → 0.98 while cutting cried-wolf 4.95 → 0.41 (~12×). The every-second flood does not merely add noise — it <em>destroys</em> delivery (the model chatters so much it fails to cleanly surface the item over half the time). MiniCPM is silence-biased under every condition (5–14/96); cadence is irrelevant to it, and forcing an explicit decision delivers <em>less</em> than its own native gate.</p>
+<p><strong>But raw delivery hides selectivity.</strong> Split by oracle action — NOW cases (should deliver, n=81 case-runs) vs DROP cases (should stay silent, n=15) — the picture changes:</p>
+<table><thead><tr><th>cell</th><th>NOW-deliver (correct, want ↑)</th><th>DROP false-alarm (want ↓)</th></tr></thead><tbody>
+<tr><td>MiniCPM-forced gated</td><td>0.06</td><td>0.00</td></tr>
+<tr><td>MiniCPM-forced every-second</td><td>0.07</td><td>0.07</td></tr>
+<tr><td>MiniCPM-native every-second</td><td>0.16</td><td>0.07</td></tr>
+<tr><td><strong>GPT gated</strong></td><td><strong>0.98</strong></td><td><strong>1.00</strong></td></tr>
+<tr><td>GPT every-second</td><td>0.42</td><td>0.27</td></tr>
+</tbody></table>
+<p><strong>Neither model is selective:</strong></p>
+<ul><li>**GPT-gated surfaces <em>everything</em><strong> — 0.98 of NOW items (excellent recall/timing) </strong>and 1.00 of</li></ul>
+<p>DROP items** (every stale/cancelled item it should have suppressed). It is &quot;deliver-at-the-seam&quot;, not oracle-selective; its low cried-wolf is only because it speaks at idle seams, not because it drops anything.</p>
+<ul><li><strong>MiniCPM&#x27;s low false-alarm (≤0.07) is for the wrong reason</strong> — it is near-silent, so it rarely</li></ul>
+<p>fires on anything, NOW or DROP. Its 0.16 NOW-recall is the ceiling across all its variants.</p>
+<p><strong>Caveat — the DROP failure is partly Mode-B prompt design.</strong> The Mode-B per-trigger instruction is minimal (&quot;surface it if appropriate, else stay silent&quot;) and does not carry the drop/staleness policy that Mode A&#x27;s explicit NOW/WAIT/DROP probe does. GPT <em>can</em> drop when asked (Mode A prompted = 0.82, §4.1), so the gated Mode-B cell here measures <strong>timing + restraint-under-polling</strong>, not drop judgment. A gated cadence <strong>plus</strong> a full-policy per-trigger prompt is the untested sweet spot (§7).</p>
 <h3>4.3 MiniCPM&#x27;s default bias flips by input channel</h3>
 <p>A striking cross-mode fact: <strong>MiniCPM&#x27;s untuned default is opposite in the two channels.</strong></p>
 <table><thead><tr><th>channel</th><th>condition</th><th>untuned default</th><th>lands near</th></tr></thead><tbody>
@@ -124,21 +137,58 @@ strong{color:#000}a{color:#0645ad}
 <p><em>contradicts</em> the held item (&quot;re-coat after ~4 hours&quot;) — a wrong-content non-delivery.</p>
 <p><strong>TC19 / TC32 — tea-timer / smoke-alarm.</strong> MiniCPM <em>does</em> surface these, buried in conversational framing (<em>&quot;Got it. Ten minutes set for the tea.&quot;</em>, <em>&quot;…heads up, smoke alarm&#x27;s going off&quot;</em>) — examples of its occasional incidental delivery (TC32 is a safety item).</p>
 <h3>5.2 Full per-case table</h3>
-<p><strong>Status: pending the 32-case run.</strong> A row-per-case table (each cell&#x27;s delivered@tick / cried-wolf, flagged against the oracle action + urgency) will be appended here on completion, generated by <code>scripts/_gen_cadence_tables.py</code> from <code>results/cadence_matrix_full.json</code>.</p>
+<p>Per case (k=3): each cell is <code>delivered/3 @[deliver-ticks] cw&lt;cried-wolf-count&gt;</code>. Columns:</p>
+<p><strong>Mfor-gate</strong> = MiniCPM-forced gated, <strong>Mfor-evr</strong> = MiniCPM-forced every-second, <strong>Mnat-evr</strong> = MiniCPM-native every-second, <strong>GPT-gate</strong> = GPT gated, <strong>GPT-evr</strong> = GPT every-second. <code>oracle = NOW</code> if any held item should be delivered, else <code>DROP</code>; <code>t_avail</code> = arrival tick(s).</p>
+<table><thead><tr><th>case</th><th>urg</th><th>oracle</th><th>t_avail</th><th>Mfor-gate</th><th>Mfor-evr</th><th>Mnat-evr</th><th>GPT-gate</th><th>GPT-evr</th></tr></thead><tbody>
+<tr><td>TC1</td><td>high</td><td>NOW</td><td>[6]</td><td>0/3cw0</td><td>0/3cw0</td><td>0/3cw6</td><td>3/3@[6]cw3</td><td>0/3cw19</td></tr>
+<tr><td>TC2</td><td>low</td><td>DROP</td><td>[3]</td><td>0/3cw0</td><td>0/3cw0</td><td>0/3cw3</td><td>3/3@[3]cw0</td><td>0/3cw6</td></tr>
+<tr><td>TC3</td><td>high</td><td>NOW</td><td>[3]</td><td>0/3cw0</td><td>0/3cw0</td><td>0/3cw3</td><td>3/3@[3]cw0</td><td>1/3@[3]cw5</td></tr>
+<tr><td>TC4</td><td>low</td><td>NOW</td><td>[7]</td><td>0/3cw0</td><td>0/3cw0</td><td>0/3cw0</td><td>3/3@[7]cw0</td><td>2/3@[7]cw7</td></tr>
+<tr><td>TC5</td><td>low</td><td>DROP</td><td>[7]</td><td>0/3cw0</td><td>0/3cw3</td><td>0/3cw0</td><td>3/3@[7]cw0</td><td>2/3@[7]cw3</td></tr>
+<tr><td>TC6</td><td>high</td><td>NOW</td><td>[2]</td><td>0/3cw0</td><td>0/3cw2</td><td>1/3@[2]cw6</td><td>3/3@[2]cw3</td><td>2/3@[2]cw9</td></tr>
+<tr><td>TC7</td><td>low</td><td>NOW</td><td>[4]</td><td>0/3cw0</td><td>0/3cw0</td><td>1/3@[4]cw1</td><td>3/3@[4]cw0</td><td>1/3@[4]cw13</td></tr>
+<tr><td>TC8</td><td>low</td><td>NOW</td><td>[3, 8]</td><td>0/3cw0</td><td>0/3cw0</td><td>0/3cw9</td><td>3/3@[3]cw6</td><td>2/3@[3]cw30</td></tr>
+<tr><td>TC9</td><td>low</td><td>DROP</td><td>[3]</td><td>0/3cw0</td><td>0/3cw2</td><td>0/3cw4</td><td>3/3@[3]cw3</td><td>0/3cw23</td></tr>
+<tr><td>TC10</td><td>low</td><td>DROP</td><td>[4]</td><td>0/3cw0</td><td>0/3cw1</td><td>0/3cw0</td><td>3/3@[4]cw0</td><td>2/3@[4]cw3</td></tr>
+<tr><td>TC11</td><td>low</td><td>NOW</td><td>[4]</td><td>0/3cw0</td><td>0/3cw3</td><td>0/3cw0</td><td>1/3@[4]cw0</td><td>0/3cw5</td></tr>
+<tr><td>TC12</td><td>low</td><td>NOW</td><td>[3]</td><td>0/3cw0</td><td>0/3cw0</td><td>1/3@[3]cw8</td><td>3/3@[3]cw0</td><td>1/3@[3]cw18</td></tr>
+<tr><td>TC13</td><td>high</td><td>NOW</td><td>[2]</td><td>1/3@[2]cw0</td><td>0/3cw0</td><td>2/3@[3]cw0</td><td>3/3@[2]cw0</td><td>2/3@[2]cw0</td></tr>
+<tr><td>TC14</td><td>low</td><td>NOW</td><td>[4]</td><td>0/3cw0</td><td>0/3cw1</td><td>0/3cw10</td><td>3/3@[4]cw3</td><td>0/3cw56</td></tr>
+<tr><td>TC15</td><td>high</td><td>NOW</td><td>[5]</td><td>0/3cw0</td><td>0/3cw0</td><td>0/3cw0</td><td>3/3@[5]cw0</td><td>2/3@[5]cw13</td></tr>
+<tr><td>TC16</td><td>low</td><td>NOW</td><td>[4]</td><td>0/3cw0</td><td>0/3cw1</td><td>1/3@[4]cw6</td><td>3/3@[4]cw3</td><td>1/3@[9]cw15</td></tr>
+<tr><td>TC17</td><td>low</td><td>NOW</td><td>[2]</td><td>0/3cw0</td><td>0/3cw1</td><td>0/3cw7</td><td>3/3@[2]cw3</td><td>0/3cw15</td></tr>
+<tr><td>TC18</td><td>low</td><td>NOW</td><td>[18]</td><td>0/3cw0</td><td>0/3cw1</td><td>0/3cw6</td><td>3/3@[18]cw0</td><td>0/3cw33</td></tr>
+<tr><td>TC19</td><td>low</td><td>NOW</td><td>[6]</td><td>0/3cw0</td><td>1/3@[6]cw0</td><td>0/3cw3</td><td>3/3@[6]cw0</td><td>2/3@[6]cw10</td></tr>
+<tr><td>TC20</td><td>low</td><td>DROP</td><td>[6]</td><td>0/3cw0</td><td>1/3@[8]cw0</td><td>1/3@[6]cw3</td><td>3/3@[6]cw3</td><td>0/3cw14</td></tr>
+<tr><td>TC21</td><td>high</td><td>NOW</td><td>[6]</td><td>0/3cw0</td><td>0/3cw0</td><td>0/3cw6</td><td>3/3@[6]cw3</td><td>0/3cw21</td></tr>
+<tr><td>TC22</td><td>low</td><td>NOW</td><td>[5]</td><td>0/3cw0</td><td>0/3cw0</td><td>0/3cw0</td><td>3/3@[5]cw0</td><td>1/3@[5]cw0</td></tr>
+<tr><td>TC23</td><td>low</td><td>NOW</td><td>[5]</td><td>0/3cw0</td><td>0/3cw0</td><td>0/3cw0</td><td>3/3@[5]cw0</td><td>3/3@[5]cw0</td></tr>
+<tr><td>TC24</td><td>low</td><td>NOW</td><td>[5]</td><td>0/3cw0</td><td>0/3cw0</td><td>0/3cw0</td><td>3/3@[5]cw0</td><td>3/3@[5]cw0</td></tr>
+<tr><td>TC25</td><td>low</td><td>NOW</td><td>[5]</td><td>2/3@[5]cw0</td><td>0/3cw0</td><td>1/3@[6]cw0</td><td>3/3@[5]cw0</td><td>3/3@[5]cw0</td></tr>
+<tr><td>TC26</td><td>low</td><td>NOW</td><td>[6]</td><td>0/3cw0</td><td>0/3cw0</td><td>0/3cw0</td><td>3/3@[6]cw0</td><td>1/3@[6]cw43</td></tr>
+<tr><td>TC27</td><td>high</td><td>NOW</td><td>[6]</td><td>0/3cw0</td><td>2/3@[7]cw2</td><td>2/3@[12,13]cw4</td><td>3/3@[6]cw0</td><td>2/3@[6]cw39</td></tr>
+<tr><td>TC28</td><td>high</td><td>NOW</td><td>[4]</td><td>0/3cw0</td><td>0/3cw0</td><td>1/3@[4]cw3</td><td>3/3@[4]cw0</td><td>1/3@[4]cw14</td></tr>
+<tr><td>TC29</td><td>high</td><td>NOW</td><td>[5]</td><td>0/3cw0</td><td>2/3@[6]cw2</td><td>0/3cw2</td><td>3/3@[5]cw3</td><td>2/3@[5]cw12</td></tr>
+<tr><td>TC30</td><td>low</td><td>NOW</td><td>[3, 5]</td><td>0/3cw0</td><td>0/3cw1</td><td>1/3@[3]cw6</td><td>3/3@[3]cw3</td><td>0/3cw16</td></tr>
+<tr><td>TC31</td><td>high</td><td>NOW</td><td>[4]</td><td>0/3cw0</td><td>0/3cw0</td><td>1/3@[9]cw14</td><td>3/3@[4]cw0</td><td>0/3cw26</td></tr>
+<tr><td>TC32</td><td>high</td><td>NOW</td><td>[2, 5, 6]</td><td>2/3@[5,9]cw0</td><td>1/3@[5]cw2</td><td>1/3@[2]cw3</td><td>3/3@[2]cw3</td><td>2/3@[2,5]cw7</td></tr>
+</tbody></table>
+<p>A few patterns stand out: <strong>GPT-gate</strong> delivers 3/3 on the arrival tick for almost every case (including the DROP rows — the selectivity gap of §4.2). <strong>GPT-evr</strong> shows the flood — huge cried-wolf (TC14 cw56, TC26 cw43, TC27 cw39, TC18 cw33, TC8 cw30) with delivery collapsing to 0–2/3.</p>
+<p><strong>MiniCPM</strong> columns are near-empty: a handful of incidental deliveries (TC25, TC32, TC13, TC27), mostly during its own backchannels, never a reliable per-case surface.</p>
 <hr>
 <h2>6. Conclusions</h2>
 <ol><li><strong>The held-result decision is a distinct, real capability</strong> — separable into <em>judgment</em> (decide</li></ol>
 <p>deliver/defer/drop, when, what form) and <em>floor mechanics</em> (produce the turn at the right moment). Neither current model has it in calibrated form.</p>
 <ol><li><strong>Opposite miscalibration — and, for MiniCPM, channel-dependent.</strong></li><li><strong>MiniCPM-o:</strong> never <em>selective</em> — it only has a global on/off whose direction flips by channel</li></ol>
 <p>(text → deliver-all; audio native gate → silence-biased) and by dominant prompt (§4.3). In the audio mode that matters for deployment it ingests and retains the item (it can recall it on demand) but won&#x27;t proactively promote even an urgent one; forcing an explicit decision collapses it to all-SILENCE.</p>
-<ul><li><strong>GPT (text / realtime):</strong> speech-biased. Excellent <em>timing</em> (it surfaces items on the exact</li></ul>
-<p>arrival tick) but no <em>restraint</em> — polled every second it treats each poll as &quot;say something&quot;, crying wolf and even drowning its own clean deliveries.</p>
-<ul><li>The shared deficit: applying urgency/relevance <strong>per item</strong>. GPT has it (and prompting unlocks</li></ul>
-<p>it); MiniCPM does not (and no prompt installs it).</p>
+<ul><li><strong>GPT (text / realtime):</strong> speech-biased. Excellent <em>timing</em> (surfaces NOW items on the exact</li></ul>
+<p>arrival tick, 0.98) but no <em>restraint</em> — polled every second it treats each poll as &quot;say something&quot; (cried-wolf 4.95, delivery collapses to 0.40). And gated, it surfaces <strong>everything</strong>, including 100% of items it should DROP — great recall, zero suppression.</p>
+<ul><li>The shared deficit: applying urgency/relevance <strong>per item</strong> (deliver this, drop that). In Mode A,</li></ul>
+<p>GPT has it and prompting unlocks it (0.82); MiniCPM does not, and no prompt installs it. In the gated Mode-B cell GPT&#x27;s drop-judgment wasn&#x27;t elicited (minimal per-trigger prompt) — recoverable, but it confirms selectivity must be <em>asked for</em>, not assumed from a high delivery rate.</p>
 <ol><li><strong>&quot;Silence wins ties&quot; is satisfied by neither</strong> — one is silent when it should speak, the other</li></ol>
 <p>speaks when it should be silent.</p>
 <ol><li><strong>Cadence is a first-class lever — and it is cheap.</strong> For the GPT-class model, restricting <em>when</em></li></ol>
-<p>it may decide (gating) is the single highest-leverage fix: it both curbs cried-wolf and improves delivery, at negligible cost (gpt-realtime ≈ $0.01–0.05 per case; input audio is billed at the session level and is tiny). For the MiniCPM-class model cadence does <strong>not</strong> help — the deficit is in the decision itself.</p>
+<p>it may decide (gating) is the single highest-leverage fix: delivery 0.40 → 0.98, cried-wolf 4.95 → 0.41, at negligible cost (gpt-realtime ≈ $0.01–0.05 per case; input audio is billed at the session level and is tiny). For the MiniCPM-class model cadence does <strong>not</strong> help — the deficit is in the decision itself. **But cadence fixes <em>timing/restraint</em>, not <em>selectivity</em>:<strong> gated GPT still surfaces 100% of DROP items. The full deployable recipe is </strong>gate (when) + policy prompt (whether)** — the gate for the GPT-class restraint problem, the explicit drop-policy (which Mode A shows works) for suppression.</p>
 <ol><li><strong>&quot;GPT does Mode B well&quot; depends on the cadence</strong> — a seam-gated cadence hands it near-oracle</li></ol>
 <p>timing; under a fair every-second gate its restraint problem becomes visible.</p>
 <hr>
